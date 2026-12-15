@@ -5,6 +5,7 @@ const fmt=p=>!p?'':p>=1e6?(p/1e6).toFixed(p>=1e8?0:1)+'M':p>=1e3?Math.round(p/1e
 const num=v=>{if(typeof v==='number')return v;let s=String(v??'').trim().toLowerCase().replace(/[, _]/g,'');let m=1;if(/b$/.test(s))m=1e9;else if(/m$/.test(s))m=1e6;else if(/k$/.test(s))m=1e3;const n=parseFloat(s);return isNaN(n)?0:Math.round(n*m)};
 let uid=1;const nid=()=>'p'+Date.now().toString(36)+(uid++);
 const LANES=['Left outer','Left inner','Right inner','Right outer'];const OLD4=['Life','Desert','War','Sky'];
+const TOLANE={Life:'Left outer',Desert:'Left inner',War:'Right inner',Sky:'Right outer'};const lane=t=>TOLANE[t]||t;
 const TEAMCOL={'Left outer':'#3d8fe0','Left inner':'#2e9f6c','Right inner':'#e08a2c','Right outer':'#d2412a',Life:'#2e9f6c',Desert:'#e08a2c',War:'#d2412a',Sky:'#3d8fe0',Outpost:'#8a6a40',Substitute:'#7c7f8f'};
 const tcol=t=>TEAMCOL[t]||'#6b6f86';
 const BUILD=['SA','DA','SoL','SoW','Obelisk','Enemy Obelisk','Outpost','Enemy Outpost','Ark'];
@@ -53,6 +54,8 @@ function cleanPlan(d){if(!d||typeof d!=='object'||Array.isArray(d))throw new Err
   if(m.t==='arrow'||m.t==='route'){if(!Array.isArray(m.pts)||m.pts.length<2||m.pts.length>60)throw new Error('An arrow or route is not valid.');
    return {t:m.t,pts:m.pts.map(q=>{if(!Array.isArray(q)||q.length!==2)throw new Error('A route point is not valid.');return [num(q[0],-C,C),num(q[1],-C,C)]}),...base}}
   throw new Error('A map drawing has an unknown type.')});
+ /* the old team names Life, Desert, War and Sky are now the four lanes */
+ if(teams.some(t=>TOLANE[t])){teams=[...new Set([...LANES,...teams.map(lane)])];players.forEach(p=>{p.team=lane(p.team)});marks.forEach(m=>{m.color=lane(m.color)})}
  return {v:2,spawn:d.spawn==='seth'?'seth':'iset',teams,players,orders,marks}}
 
 /* ---------- saving: admins edit on their device, then Publish writes one encrypted file to GitHub ---------- */
@@ -341,7 +344,7 @@ const yes=v=>{const s=String(v).trim().toLowerCase();return !(s&&/^(n|no|0|false
 $('#noImp').onclick=()=>$('#dlg').close();
 $('#doImp').onclick=()=>{const m={};FIELDS.forEach(f=>m[f.k]=+$('#m-'+f.k).value);if(m.name<0){$('#dlgInfo').textContent='Pick the column that holds player names.';return}
  const g=(r,k)=>m[k]>=0?String(r[m[k]]??'').trim():'';
- const got=wbRows.map(r=>({id:nid(),name:g(r,'name'),call:g(r,'call')||g(r,'name'),team:g(r,'team'),building:g(r,'building'),troop:g(r,'troop'),job:g(r,'job'),note:g(r,'note'),power:m.power>=0?num(r[m.power]):0,present:m.present>=0?yes(r[m.present]):true,marches:[1,2,3,4,5].map(i=>g(r,'m'+i))})).filter(p=>p.name);
+ const got=wbRows.map(r=>({id:nid(),name:g(r,'name'),call:g(r,'call')||g(r,'name'),team:lane(g(r,'team')),building:g(r,'building'),troop:g(r,'troop'),job:g(r,'job'),note:g(r,'note'),power:m.power>=0?num(r[m.power]):0,present:m.present>=0?yes(r[m.present]):true,marches:[1,2,3,4,5].map(i=>g(r,'m'+i))})).filter(p=>p.name);
  const rep=$('#replace').checked;
  edit(()=>{S.players=rep?got:[...S.players,...got];if(orders.length)S.orders=rep?orders:[...S.orders,...orders];
   got.forEach(p=>{if(p.team&&!S.teams.includes(p.team))S.teams.splice(Math.max(0,S.teams.indexOf('Outpost')),0,p.team)})});
