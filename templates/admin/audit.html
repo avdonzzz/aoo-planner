@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Activity · AOO battle planner{% endblock %}
+{% block content %}
+<main class="band"><div class="wrap narrow">
+ <h1>Activity</h1>
+ <p class="note">Sign-ins, failed sign-ins, saves, uploads and account changes. Newest first, last 300.</p>
+ <div class="panel scroll"><table>
+  <thead><tr><th>When (UTC)</th><th>Who</th><th>What</th><th>Detail</th><th>Address</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr><td>{{ r.at[:19].replace('T', ' ') }}</td><td>{{ r.who }}</td><td>{{ r.action.replace('_', ' ') }}</td><td>{{ r.detail }}</td><td>{{ r.ip }}</td></tr>
+  {% else %}
+  <tr><td colspan="5">Nothing yet.</td></tr>
+  {% endfor %}
+  </tbody>
+ </table></div>
+</div></main>
+{% endblock %}

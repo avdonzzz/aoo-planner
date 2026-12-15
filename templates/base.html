@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}AOO battle planner{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ app_version }}">
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+</head>
+<body class="{% block body_class %}{% endblock %}"{% block body_attrs %}{% endblock %}>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="topbar" aria-label="Main">
+ <div class="wrap topbar-in">
+  <a class="brand" href="{{ url_for('planner.home') }}">AOO battle planner</a>
+  {% if role %}
+  <div class="links">
+   <a href="{{ url_for('planner.home') }}"{% if request.endpoint == 'planner.home' %} aria-current="page"{% endif %}>Plan</a>
+   {% if role == 'admin' %}
+   <a href="{{ url_for('admin.accounts') }}"{% if request.endpoint == 'admin.accounts' %} aria-current="page"{% endif %}>Sign-in</a>
+   <a href="{{ url_for('admin.history') }}"{% if request.endpoint == 'admin.history' %} aria-current="page"{% endif %}>History</a>
+   <a href="{{ url_for('admin.audit_log') }}"{% if request.endpoint == 'admin.audit_log' %} aria-current="page"{% endif %}>Activity</a>
+   {% endif %}
+  </div>
+  <div class="account">
+   <span class="who">{% if role == 'admin' %}Admin: {{ who }}{% else %}Member, view only{% endif %}</span>
+   {% if role == 'admin' %}<a href="{{ url_for('auth.change_password') }}">Password</a>{% endif %}
+   <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="link">Sign out</button></form>
+  </div>
+  {% endif %}
+ </div>
+</nav>
+{% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}
+<div class="wrap flashes" role="status">{% for cat, m in msgs %}<p class="flash {{ cat }}">{{ m }}</p>{% endfor %}</div>
+{% endif %}{% endwith %}
+<div id="main">{% block content %}{% endblock %}</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

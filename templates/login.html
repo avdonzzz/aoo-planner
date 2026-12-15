@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Sign in · AOO battle planner{% endblock %}
+{% block body_class %}page-login{% endblock %}
+{% block content %}
+<main class="band">
+ <div class="login">
+  <h1>Sign in</h1>
+  <p class="note">The battle plan for our Ark of Osiris. Members can view it; admins can change it.</p>
+
+  <section class="panel" aria-labelledby="memberH">
+   <h2 id="memberH">Alliance member</h2>
+   {% if member_open %}
+   <form method="post" action="{{ url_for('auth.login') }}" class="stack">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="mode" value="member">
+    <input type="text" name="username" value="alliance member" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
+    <label for="mpw">Alliance password</label>
+    <input id="mpw" name="password" type="password" autocomplete="current-password" required {% if mode != 'admin' %}autofocus{% endif %}>
+    <p class="note">Your admin shares this password in alliance chat.</p>
+    <button class="pri">View the plan</button>
+   </form>
+   {% else %}
+   <p>Member sign-in is not open yet. Your admin sets the alliance password first.</p>
+   {% endif %}
+  </section>
+
+  <details class="panel"{% if mode == 'admin' or not member_open %} open{% endif %}>
+   <summary><h2>Admin</h2></summary>
+   <form method="post" action="{{ url_for('auth.login') }}" class="stack">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="mode" value="admin">
+    <label for="au">Username</label>
+    <input id="au" name="username" autocomplete="username" required value="{{ username or '' }}" {% if mode == 'admin' %}autofocus{% endif %}>
+    <label for="apw">Password</label>
+    <input id="apw" name="password" type="password" autocomplete="current-password" required>
+    <button>Sign in as admin</button>
+   </form>
+  </details>
+ </div>
+</main>
+{% endblock %}

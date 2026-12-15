@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ name }} · AOO battle planner{% endblock %}
+{% block content %}
+<main class="band"><div class="login">
+ <h1>{{ name }}</h1>
+ <p>{% if code == 403 %}Only an admin can do that.{% elif code == 404 %}That page does not exist.{% elif code == 413 %}That file is too large.{% else %}{{ text or 'Something went wrong.' }}{% endif %}</p>
+ <p><a class="btn" href="{{ url_for('planner.home') }}">Back to the plan</a></p>
+</div></main>
+{% endblock %}

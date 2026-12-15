@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Sign-in settings · AOO battle planner{% endblock %}
+{% block content %}
+<main class="band"><div class="wrap narrow">
+ <h1>Sign-in settings</h1>
+
+ {% if shown %}
+ <section class="panel callout" role="alert" aria-labelledby="tmpH">
+  <h2 id="tmpH">Temporary password for {{ shown.username }}</h2>
+  <p class="mono big">{{ shown.password }}</p>
+  <p class="note">Shown only now. Send it to {{ shown.username }} privately; they choose their own password at first sign-in.</p>
+ </section>
+ {% endif %}
+
+ <section class="panel" aria-labelledby="memH">
+  <h2 id="memH">Member password</h2>
+  <p>{% if member_open %}Members sign in with one shared password{% if member_changed %}, last set {{ member_changed[:10] }}{% endif %}.{% else %}<strong>Not set yet.</strong> Members cannot sign in until you set it.{% endif %}</p>
+  <form method="post" action="{{ url_for('admin.member_password') }}" class="grid2">
+   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+   <label>New member password<input name="new" type="password" autocomplete="new-password" required minlength="10"></label>
+   <label>Type it again<input name="confirm" type="password" autocomplete="new-password" required></label>
+   <p class="note full">At least 10 characters, with two of: lowercase, uppercase, digit, symbol. Changing it signs every member out.</p>
+   <div class="full"><button class="pri">{% if member_open %}Change member password{% else %}Set member password{% endif %}</button></div>
+  </form>
+  {% if member_open %}
+  <form method="post" action="{{ url_for('admin.member_signout') }}" class="row">
+   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+   <button>Sign out every member</button><span class="note">Keeps the password. Use it after a leak, together with a new password.</span>
+  </form>
+  {% endif %}
+ </section>
+
+ <section class="panel" aria-labelledby="admH">
+  <h2 id="admH">Admins</h2>
+  <div class="scroll"><table>
+   <thead><tr><th>Username</th><th>Status</th><th>Last sign-in</th><th><span class="sr">Actions</span></th></tr></thead>
+   <tbody>
+   {% for a in admins %}
+   <tr>
+    <td>{{ a.username }}{% if a.username == who %} (you){% endif %}</td>
+    <td>{% if not a.active %}Disabled{% elif a.must_change %}Waiting for first sign-in{% else %}Active{% endif %}</td>
+    <td>{{ (a.last_login or '-')[:16].replace('T', ' ') }}</td>
+    <td>
+     {% if a.username != who %}<div class="acts">
+     <form method="post" action="{{ url_for('admin.reset_admin', aid=a.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button>New temporary password</button></form>
+     <form method="post" action="{{ url_for('admin.toggle_admin', aid=a.id) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button>{% if a.active %}Disable{% else %}Enable{% endif %}</button></form></div>
+     {% endif %}
+    </td>
+   </tr>
+   {% endfor %}
+   </tbody>
+  </table></div>
+  <form method="post" action="{{ url_for('admin.create_admin') }}" class="row">
+   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+   <label for="nu" class="sr">New admin username</label>
+   <input id="nu" name="username" placeholder="New admin username" required pattern="[A-Za-z0-9._\-]{3,40}" autocomplete="off">
+   <button>Add admin</button>
+  </form>
+  <p class="note">A new admin gets a temporary password shown once on this page.</p>
+ </section>
+</div></main>
+{% endblock %}
