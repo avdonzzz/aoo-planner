@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="same-origin">
+<meta name="robots" content="noindex">
+<title>AOO battle planner</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body class="page-plan locked">
+<nav class="topbar" aria-label="Main">
+ <div class="wrap topbar-in">
+  <span class="brand">AOO battle planner</span>
+  <span class="who" id="who"></span>
+ </div>
+</nav>
+
+<main class="band" id="lock" hidden>
+ <div class="login">
+  <h1>Unlock the plan</h1>
+  <p class="note">The battle plan for our Ark of Osiris. Members view it with the alliance PIN; admins can change it.</p>
+  <p class="flash error" id="lockMsg" role="alert" hidden></p>
+  <section class="panel" aria-labelledby="memberH">
+   <h2 id="memberH">Alliance member</h2>
+   <form id="memberForm" class="stack" autocomplete="off">
+    <input type="text" name="username" value="alliance member" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
+    <label for="mpin">Alliance PIN</label>
+    <input id="mpin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" required aria-describedby="pinhelp" autofocus>
+    <p class="note" id="pinhelp">6 digits. Your admin shares the PIN in alliance chat.</p>
+    <label class="check"><input type="checkbox" id="remember"> Remember on this device</label>
+    <button class="pri" id="memberGo">View the plan</button>
+   </form>
+  </section>
+  <details class="panel" id="adminBox">
+   <summary><h2>Admin</h2></summary>
+   <form id="adminForm" class="stack" autocomplete="off">
+    <label for="apin">Alliance PIN</label>
+    <input id="apin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required>
+    <label for="atok">GitHub token</label>
+    <input id="atok" type="password" autocomplete="off" required spellcheck="false" aria-describedby="tokhelp">
+    <p class="note" id="tokhelp">A fine-grained token for this repository with Contents: read and write. It stays in this tab only and is forgotten when you close it.</p>
+    <button id="adminGo">Open as admin</button>
+   </form>
+  </details>
+ </div>
+</main>
+
+<div id="app" hidden>
+
+<header class="band hero">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Ark of Osiris plan</h1>
+    <p>Teams, roles and five marches for every player, plus the battle plan on the map.</p>
+   </div>
+   <div class="stats" id="stats"></div>
+  </div>
+  <div class="find">
+   <label for="me" class="sr">Find my marches</label>
+   <input type="search" id="me" list="names" placeholder="Find my marches: type your name" autocomplete="off">
+   <datalist id="names"></datalist>
+   <button id="meGo" class="pri">Show my card</button>
+  </div>
+  <div class="bar">
+   <label class="btn file admin-only">Import Excel<input type="file" id="file" accept=".xlsx"></label>
+   <button id="autofill" class="admin-only">Fill gaps</button>
+   <button id="undo" class="admin-only" disabled>Undo</button>
+   <button id="publish" class="admin-only pri" hidden>Publish this plan</button>
+   <button id="copy">Copy plan text</button>
+   <button id="chpin" class="admin-only">Change PIN</button>
+   <button id="signout">Lock</button>
+   <span class="note" id="saveState" role="status" aria-live="polite"></span>
+  </div>
+ </div>
+</header>
+
+<section class="band empty-plan" id="emptyPlan" hidden>
+ <div class="wrap">
+  <h2>No plan yet</h2>
+  <p>Your admin has not published the plan for this Ark of Osiris. Check back later; this page checks every minute.</p>
+ </div>
+</section>
+
+<div id="planBody">
+<section class="band mapband dark" aria-label="Battlefield map">
+ <div class="wrap">
+  <div class="mapbar">
+   <h2>Battlefield</h2>
+   <div class="tools" role="group" aria-label="Map view">
+    <span class="note">We spawn at</span><button id="sp-iset">Iset</button><button id="sp-seth">Seth</button>
+    <span class="sep"></span>
+    <button id="lbl" aria-pressed="true">Names</button><button id="plan" aria-pressed="true">Plan</button>
+   </div>
+  </div>
+  <div class="tools admin-only" id="drawtools" role="group" aria-label="Drawing tools">
+   <button data-tool="move" aria-pressed="true">Move</button>
+   <button data-tool="rally">Rally flag</button>
+   <button data-tool="garrison">Garrison</button>
+   <button data-tool="teleport">Teleport</button>
+   <button data-tool="target">Target</button>
+   <button data-tool="text">Text</button>
+   <button data-tool="arrow">Arrow</button>
+   <button data-tool="route">Route</button>
+   <button data-tool="erase">Erase</button>
+   <span class="sep"></span>
+   <span id="swatches" class="swatches" role="group" aria-label="Colour for the next drawing"></span>
+   <label for="mlabel" class="sr">Label for the next drawing</label>
+   <input id="mlabel" placeholder="Label (optional)">
+   <button id="clearmap">Clear drawings</button>
+  </div>
+  <div class="mapwrap">
+   <svg id="aoomap" viewBox="0 0 2000 1530" role="img" aria-label="Ark of Osiris map with buildings, team positions and the battle plan"></svg>
+   <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zre" class="small" aria-label="Reset view">Fit</button></div>
+   <div class="maphint" id="maphint">Drag to pan, use + and − to zoom.</div>
+  </div>
+  <div class="key" id="key"></div>
+  <p class="note">Building positions match the in-game map. A1 to A4 follow the spawn picked above; coloured badges show which team holds each building.</p>
+ </div>
+</section>
+
+<main>
+<section class="band">
+ <div class="wrap">
+  <h2>Teams</h2>
+  <p class="note" id="boardhint">Tap a player to see their five marches.</p>
+  <div class="board" id="board"></div>
+ </div>
+</section>
+
+<section class="band alt">
+ <div class="wrap">
+  <h2>Obelisk and outpost orders</h2>
+  <div class="obj" id="obj"></div>
+  <button id="addobj" class="admin-only spaced">Add an order</button>
+ </div>
+</section>
+
+<section class="band admin-only">
+ <div class="wrap">
+  <h2>Roster</h2>
+  <div class="row">
+   <label for="q" class="sr">Search players</label>
+   <input type="search" id="q" placeholder="Search players">
+   <button id="add">Add player</button>
+   <button id="allin">Mark all joining</button>
+   <span class="note" id="rosterN"></span>
+  </div>
+  <div class="scroll"><table id="roster"><thead><tr><th>Joining</th><th>Name</th><th>Call name</th><th>Team</th><th>Building</th><th>Troop</th><th>Job</th><th>Note</th><th>Power</th><th>March 1</th><th>March 2</th><th>March 3</th><th>March 4</th><th>March 5</th><th><span class="sr">Remove</span></th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Untick "Joining" for anyone not in this AOO: they stay in their team, struck through, and Fill gaps moves substitutes or players without a team in to cover.</p>
+ </div>
+</section>
+</main>
+</div>
+
+<datalist id="dl-b"></datalist><datalist id="dl-t"></datalist><datalist id="dl-j"></datalist>
+
+<dialog id="pd" aria-labelledby="pdT">
+ <h2 id="pdT" class="dlg-h"></h2>
+ <p class="note" id="pdSub"></p>
+ <div id="pdBody"></div>
+ <div class="row"><button id="pdSave" class="admin-only pri">Save</button><button id="pdDel" class="admin-only">Remove player</button><button id="pdClose">Close</button></div>
+</dialog>
+
+<dialog id="dlg" aria-labelledby="dlgT">
+ <h2 id="dlgT" class="dlg-h">Match your columns</h2>
+ <p class="note" id="dlgInfo"></p>
+ <div id="maps"></div>
+ <label class="check"><input type="checkbox" id="replace" checked> Replace current roster and orders</label>
+ <div class="row"><button id="doImp" class="pri">Import</button><button id="noImp">Cancel</button></div>
+</dialog>
+
+<dialog id="out" aria-labelledby="outT">
+ <h2 id="outT" class="dlg-h">Plan text</h2>
+ <p class="note" id="outMsg"></p>
+ <label class="check"><input type="checkbox" id="withM"> Include each player's marches</label>
+ <textarea id="outTxt" readonly aria-label="Plan text"></textarea>
+ <div class="row"><button id="outCopy" class="pri">Copy</button><button id="outClose">Close</button></div>
+</dialog>
+
+<dialog id="conflict" aria-labelledby="cfT">
+ <h2 id="cfT" class="dlg-h">Someone else published the plan</h2>
+ <p>Another admin published a newer plan while you were editing, so your changes are not published yet.</p>
+ <div class="row"><button id="cfReload">Load their plan (drop my changes)</button><button id="cfKeep" class="pri">Keep my plan (replace theirs)</button></div>
+ <p class="note">To combine both: keep yours, then ask the other admin to redo their change, or find their version in the repository history on GitHub.</p>
+</dialog>
+
+<dialog id="pinDlg" aria-labelledby="pinT">
+ <h2 id="pinT" class="dlg-h">Change the alliance PIN</h2>
+ <p>Members will need the new PIN after you publish. Share it in alliance chat.</p>
+ <div class="stack">
+  <label for="np1">New PIN</label><input id="np1" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password">
+  <label for="np2">New PIN again</label><input id="np2" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password">
+  <p class="note" id="pinMsg" role="status"></p>
+ </div>
+ <div class="row"><button id="pinSave" class="pri">Change and publish</button><button id="pinCancel">Cancel</button></div>
+</dialog>
+</div>
+<script src="js/xlsx-lite.js"></script>
+<script src="js/store.js"></script>
+<script src="js/unlock.js"></script>
+</body>
+</html>

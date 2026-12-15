@@ -2,6 +2,20 @@
 
 Newest first. Template: `handover-entry.md`.
 
+## 2026-12-15 - Pages 1.0.0 (docs/)
+Objective: host for free on GitHub; members unlock with a PIN instead of a password (owner, 2026-12-15).
+Tier: high-risk (sign-in change); owner chose the GitHub Pages option knowing the PIN-encrypted file can be brute-forced offline.
+Changed: docs/ static site: lock screen (member PIN, admin PIN + GitHub token), planner with Publish, Change PIN, Excel import in the browser.
+Files: docs/index.html, docs/js/{unlock,store,planner,xlsx-lite}.js, docs/config.json, GITHUB-PAGES.md, tests/test_pages_static.py, tests/e2e/pages_e2e.js.
+Data and config: docs/plan.enc.json created by the first Publish. Owner turns on Pages (main, /docs).
+Dependencies: none (own xlsx reader with DecompressionStream and DOMParser; WebCrypto).
+Tests: run_tests `60 tests passed` (Linux only); `node tests/e2e/pages_e2e.js` against a fake GitHub API: 20 checks, all passed (unlock, wrong PIN, encrypted file, import, conflict, Change PIN, damaged Excel, 390 px).
+Review: reviewer agent, ready after fixes. Fixed: Change PIN only counts after a successful publish and is refused with unpublished changes; Keep-mine checks the PIN still opens the live plan; plan limits ported to the browser (cleanPlan) on load, draft and publish; xlsx reader bounds, sheet and size caps; damaged file messages; frame-busting. Accepted: no frame-ancestors header on Pages (JS check instead); token check uses the user's rights, a read-only token fails at Publish with GitHub's message.
+Not verified: real GitHub Pages cache timing; real tokens; Safari/iPhone.
+Open: owner setup steps in GITHUB-PAGES.md.
+Rollback: turn Pages off, or revert the pull request; the Flask app is unchanged.
+Lesson: a short PIN is only safe behind a server that limits guesses.
+
 ## 2026-12-15 - v1.0.0
 Objective: turn the AOO planner page into a web app with its own login: admins upload and edit, members only view.
 Tier: complex (new app) with a high-risk first slice; plan approved by the owner 2026-12-15 (one shared member password, own admin accounts).
