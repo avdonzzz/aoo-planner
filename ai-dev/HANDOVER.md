@@ -2,6 +2,11 @@
 
 Newest first. Template: `handover-entry.md`.
 
+## 2026-12-15 - Phone: lane tabs
+Objective: owner asked for a phone display mode; chose "Lane tabs, one lane at a time" (decision card).
+Changed (both copies): at 700 px and below a sticky tab bar above the board lists each lane/team with its joining count plus All; only the picked lane is shown (CSS class ph-hide). Wider screens unchanged. Assets ?v=10.
+Tests: run_tests 60 passed; pages e2e all passed (3 new phone checks). Page height at 390 px dropped from about 7,600 to 5,000 px.
+
 ## 2026-12-15 - Admin moves a player to another lane
 Objective: owner: "for admin, able to make the user card move to different lane".
 Changed (both copies): press and hold a card opens a move bar at the bottom with one button per lane/team plus Cancel; with a mouse, cards can be dragged onto a lane box; player dialog label "Lane or team". Assets ?v=8.

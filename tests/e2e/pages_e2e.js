@@ -62,6 +62,10 @@ const fs=require('fs');
  await m.fill('#mpin','000001');await m.click('#memberGo');await m.waitForTimeout(1500);check((await m.textContent('#lockMsg')).includes('not right'),'wrong PIN refused');
  await m.fill('#mpin','482917');await m.click('#memberGo');await m.waitForSelector('#board .card',{timeout:15000});await m.waitForTimeout(500);
  check(await m.$$eval('#aoomap .hit',x=>x.length)===1,'member sees the rally flag');check(await m.$$eval('.admin-only',x=>x.filter(e=>e.offsetParent!==null).length)===0,'member sees no admin controls');check(await m.evaluate(()=>document.documentElement.scrollWidth)<=390,'no sideways scroll at 390 px');
+ {const vis=()=>m.$$eval('#board .team',e=>e.filter(x=>x.offsetParent!==null).map(x=>x.dataset.team));
+  check(await m.isVisible('#lanetabs')&&(await vis()).length===1,'phone shows lane tabs and one lane at a time');
+  await m.$eval('#lanetabs [data-tab="Right inner"]',e=>e.click());const v=await vis();check(v.length===1&&v[0]==='Right inner','tapping a lane tab shows that lane');
+  await m.$eval('#lanetabs [data-tab="*"]',e=>e.click());check((await vis()).length>=6,'All tab shows every lane');}
  await m.fill('#me','DeityMo');await m.click('#meGo');await m.waitForSelector('#pd[open]');check((await m.textContent('#pdBody .marchview div')).includes('Join Keeche SA rally'),'member card shows March 1');
  await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/pages-member-card.png'});await m.click('#pdClose');
  await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/pages-member.png',fullPage:false});
@@ -69,7 +73,7 @@ const fs=require('fs');
  {const keep={content:remote.content,sha:remote.sha};
   const f=await m.evaluate(()=>AOOStore.encrypt({v:2,spawn:'iset',teams:['Life','Desert','War','Sky','Outpost','Substitute'],players:[{id:'x1',name:'Oldie',call:'Oldie',team:'Life',building:'',troop:'',job:'',note:'',power:0,present:true,marches:['','','','','']}],orders:[],marks:[{t:'mark',kind:'rally',x:500,y:500,color:'War',label:''}]},'482917'));
   remote.content=Buffer.from(JSON.stringify(f)).toString('base64');
-  const o=await ctx(390,844);await o.goto(B);await o.waitForSelector('#lock:not([hidden])');await o.fill('#mpin','482917');await o.click('#memberGo');await o.waitForSelector('#board .card:has-text("Oldie")',{timeout:15000});
+  const o=await ctx(390,844);await o.goto(B);await o.waitForSelector('#lock:not([hidden])');await o.fill('#mpin','482917');await o.click('#memberGo');await o.waitForSelector('#board .card:has-text("Oldie")',{timeout:15000,state:'attached'});
   check((await o.$$eval('#board .team[data-team="Right outer"] .card',e=>e.length))===1&&(await o.$$('#board .team[data-team="Life"]')).length===0&&(await o.$$eval('#aoomap #dyn .lanezone',e=>e.length))===4,'old published plan shows the four lanes to members');
   remote.content=keep.content;remote.sha=keep.sha}
  // conflict: second admin publishes, first edits and publishes
