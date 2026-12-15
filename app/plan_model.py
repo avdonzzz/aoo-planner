@@ -17,7 +17,7 @@ LINE_KINDS = {"arrow", "route"}
 COORD = 6000.0
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 
-DEFAULT_TEAMS = ["Life", "Desert", "War", "Sky", "Outpost", "Substitute"]
+DEFAULT_TEAMS = ["Left outer", "Left inner", "Right inner", "Right outer", "Outpost", "Substitute"]
 
 
 class PlanError(ValueError):

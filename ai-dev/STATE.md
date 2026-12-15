@@ -10,10 +10,10 @@ Last updated: 2026-12-15
 - Production: not deployed. Owner must make the repo public and turn on Pages from main /docs.
 
 ## In progress
-- Branch `visual-contrast`: readability of cards, march chips and map labels.
+- Branch `four-lanes`: teams are now four lanes (left/right, inner/outer).
 
 ## Next, in order
-1. Owner review of the contrast pull request.
+1. Owner review of the four-lanes pull request (orientation of Left/Right).
 2. Admin token needs Contents read/write on aoo-planner to publish (403 otherwise).
 3. Ideas from the strategy research not built yet: phase stepper, if-then retake buttons, teleport order per phase.
 

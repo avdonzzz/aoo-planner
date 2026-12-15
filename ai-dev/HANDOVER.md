@@ -2,6 +2,12 @@
 
 Newest first. Template: `handover-entry.md`.
 
+## 2026-12-15 - Teams become 4 lanes
+Objective: owner: "the 4 teams are wrong, 4 lanes. Left side and right side, inner and outer lane" (all four team badges sat on our half).
+Tier: standard. Changed both copies (docs/ and static/ + templates): default teams Left outer, Left inner, Right inner, Right outer (+ Outpost, Substitute); map draws four lane bands Iset to Seth (two per half, inner by the middle, outer along the edge) with a lane badge each; Left/Right as seen from our spawn facing the enemy, so they swap with the spawn. Plans still using Life/Desert/War/Sky show an admin bar "Switch to 4 lanes" (Life to Left outer, Desert to Left inner, War to Right inner, Sky to Right outer; drawings recoloured). app/plan_model.py DEFAULT_TEAMS. Project Excel template renamed (backup /tmp only); test fixture kept old names to test the switch.
+Tests: run_tests 60 passed; pages e2e 23 checks all passed (3 new). Screenshots Linux Chrome.
+Open: owner to confirm the left/right orientation and which old team goes to which lane. Rollback: revert the PR.
+
 ## 2026-12-15 - Card and map contrast
 Objective: cards, icons and words easier to read (owner: "the cards icon and word contrast is hard to read").
 Tier: simple/standard (screen only). Changed both copies: docs/ and static/ planner.js + app.css.
