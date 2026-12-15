@@ -1,0 +1,117 @@
+# Runs on every push to main and every pull request.
+#   checks      Linux: repository checks, every test, known vulnerabilities. Required to merge.
+#   windows     the same tests on Windows. Report-only (continue-on-error) until it is green; then make it required.
+#   screenshots pull requests that change templates, CSS or JavaScript: desktop and phone screenshots of the
+#               pages in ai-dev/screenshots.json, attached to the run as the "screenshots" artifact.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Actions are pinned to full commit SHAs (tag in the comment); Dependabot can propose updates.
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Repository checks
+        run: python tools/check_repo.py
+      - name: Install dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          find . -name 'requirements*.txt' -not -path './.venv/*' -not -path './wheels/*' -print0 | while IFS= read -r -d '' f; do pip install -r "$f"; done
+          pip install pytest pip-audit
+      - name: Tests
+        run: python tools/run_tests.py --json test-results.json
+      - name: Known vulnerabilities in dependencies
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          find . -name 'requirements.txt' -not -path './.venv/*' -print0 | while IFS= read -r -d '' f; do echo "== $f"; pip-audit -r "$f" || true; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: test-results-linux
+          path: test-results.json
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          find . -name 'requirements*.txt' -not -path './.venv/*' -not -path './wheels/*' -print0 | while IFS= read -r -d '' f; do pip install -r "$f"; done
+          pip install pytest
+      - name: Tests on Windows
+        run: python tools/run_tests.py --json test-results.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: test-results-windows
+          path: test-results.json
+
+  screenshots:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Did a screen change?
+        id: ui
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -z "$(find . -path ./.git -prune -o -type d -name templates -print -quit)" ]; then
+            echo "No templates folder in this repository: nothing to screenshot."; exit 0
+          fi
+          if git diff --name-only "origin/${BASE_REF}...HEAD" | grep -Eq '(templates/|static/|\.css$|\.js$|\.html$)'; then
+            echo "changed=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "No template, CSS or JavaScript change: no screenshots needed."
+          fi
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.ui.outputs.changed == 'yes'
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        if: steps.ui.outputs.changed == 'yes'
+        shell: bash
+        run: |
+          find . -name 'requirements.txt' -not -path './.venv/*' -print0 | while IFS= read -r -d '' f; do pip install -r "$f"; done
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Screenshots at desktop and phone width
+        if: steps.ui.outputs.changed == 'yes'
+        env:
+          SHOT_PASSWORD: ${{ secrets.SHOT_PASSWORD }}
+        run: python tools/screenshots.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.ui.outputs.changed == 'yes'
+        with:
+          name: screenshots
+          path: shots/

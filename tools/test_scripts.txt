@@ -1,0 +1,2 @@
+# Test files that run on their own and print "N passed, M failed" (not pytest). One glob per line.
+# Example: platform/tests/test_*.py

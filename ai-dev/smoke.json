@@ -1,0 +1,7 @@
+{
+  "checks": [
+    {"name": "Sign-in page", "url": "https://localhost:5000/login", "expect": 200, "contains": "Sign in"},
+    {"name": "Settings need sign-in", "url": "https://localhost:5000/settings", "expect": [302, 401, 403]}
+  ],
+  "services": []
+}
