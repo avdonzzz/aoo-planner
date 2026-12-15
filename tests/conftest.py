@@ -47,7 +47,7 @@ def login_admin(client, username="boss", password=ADMIN_PW):
 
 def login_member(client, password=MEMBER_PW):
     tok = csrf_of(client)
-    return client.post("/login", data={"_csrf": tok, "mode": "member", "password": password})
+    return client.post("/login", data={"_csrf": tok, "mode": "member", "member_password": password})
 
 
 def page_csrf(client):

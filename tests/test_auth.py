@@ -33,7 +33,7 @@ def test_admin_wrong_password_and_unknown_user_get_the_same_message(client):
 
 
 def test_login_without_csrf_is_refused(client):
-    r = client.post("/login", data={"mode": "member", "password": MEMBER_PW})
+    r = client.post("/login", data={"mode": "member", "member_password": MEMBER_PW})
     assert r.status_code == 302 and "stale" in r.headers["Location"]
     assert client.get("/").status_code == 302
 
