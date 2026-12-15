@@ -10,7 +10,7 @@ Last updated: 2026-12-15
 - Production: not deployed. Owner must make the repo public and turn on Pages from main /docs.
 
 ## In progress
-- Branch `four-lanes`: teams are now four lanes (left/right, inner/outer).
+- Branch `lanes-live`: old team names open as lanes; cache-busting.
 
 ## Next, in order
 1. Owner review of the four-lanes pull request (orientation of Left/Right).

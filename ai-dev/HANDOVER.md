@@ -2,6 +2,12 @@
 
 Newest first. Template: `handover-entry.md`.
 
+## 2026-12-15 - Lanes show on the live site
+Objective: owner said the live site was "still not updated" after PR 5. Pages had deployed fine (build for 3a4df59 and 8fb74ea succeeded); the published plan still used Life/Desert/War/Sky, so the map drew no lanes until an admin pressed the switch, and phones may cache js for 10 min.
+Changed: docs cleanPlan maps the old team names to lanes on every load (members see lanes at once); Excel import maps them too (both copies); script and css URLs carry ?v=5 so phones fetch the new files.
+Tests: run_tests 60 passed; pages e2e 23 checks all passed (new: an old published plan opens as four lanes for members).
+Then owner corrected the lanes (15 Dec): a lane is the area of one of OUR buildings, not a route to the enemy. Iset: Left outer SA, Left inner SoW, Right inner DA, Right outer SoL. Seth: Left outer SoL, Left inner DA, Right inner SoW, Right outer SA (LANEB in planner.js). Map draws spawn-to-building band + zone with the lane badge under the building. Correction: Iset's buildings are the diagonal west Sky Altar, SoW (548,742), Desert Altar (1080,463), north SoL (1354,255); Seth's the mirror (life/desert tags swapped in BLD). Assets ?v=7. Old team names map by the building they held for the plan's spawn (Iset: Sky to Left outer, War to Left inner, Desert to Right inner, Life to Right outer). Assets ?v=6.
+
 ## 2026-12-15 - Teams become 4 lanes
 Objective: owner: "the 4 teams are wrong, 4 lanes. Left side and right side, inner and outer lane" (all four team badges sat on our half).
 Tier: standard. Changed both copies (docs/ and static/ + templates): default teams Left outer, Left inner, Right inner, Right outer (+ Outpost, Substitute); map draws four lane bands Iset to Seth (two per half, inner by the middle, outer along the edge) with a lane badge each; Left/Right as seen from our spawn facing the enemy, so they swap with the spawn. Plans still using Life/Desert/War/Sky show an admin bar "Switch to 4 lanes" (Life to Left outer, Desert to Left inner, War to Right inner, Sky to Right outer; drawings recoloured). app/plan_model.py DEFAULT_TEAMS. Project Excel template renamed (backup /tmp only); test fixture kept old names to test the switch.

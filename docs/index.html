@@ -7,7 +7,7 @@
 <meta name="referrer" content="same-origin">
 <meta name="robots" content="noindex">
 <title>AOO battle planner</title>
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=7">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body class="page-plan locked">
@@ -118,7 +118,7 @@
    <div class="maphint" id="maphint">Drag to pan, use + and − to zoom.</div>
   </div>
   <div class="key" id="key"></div>
-  <p class="note">Building positions match the in-game map. A1 to A4 follow the spawn picked above. The four coloured bands are the lanes from our spawn to the enemy: Left and Right as seen from our spawn facing the enemy, inner next to the middle, outer along the edge.</p>
+  <p class="note">Building positions match the in-game map. A1 to A4 follow the spawn picked above. Each coloured lane is the area of one of our buildings. From Iset: Left outer Sky Altar, Left inner Shrine of War, Right inner Desert Altar, Right outer Shrine of Life. From Seth: Left outer Shrine of Life, Left inner Desert Altar, Right inner Shrine of War, Right outer Sky Altar.</p>
  </div>
 </section>
 
@@ -127,7 +127,7 @@
  <div class="wrap">
   <h2>Teams</h2>
   <p class="note" id="boardhint">Tap a player to see their five marches.</p>
-  <div class="lanefix" id="lanefix" hidden><p>This plan still uses the teams Life, Desert, War and Sky. Switch them to the four lanes: Life to Left outer, Desert to Left inner, War to Right inner, Sky to Right outer. Players keep their places; move anyone after.</p><button id="tolanes">Switch to 4 lanes</button></div>
+  <div class="lanefix" id="lanefix" hidden><p>This plan still uses the teams Life, Desert, War and Sky. Switch them to the four lanes: each team goes to the lane of the building it held (for Iset: Sky to Left outer, War to Left inner, Desert to Right inner, Life to Right outer).</p><button id="tolanes">Switch to 4 lanes</button></div>
   <div class="board" id="board"></div>
  </div>
 </section>
@@ -200,8 +200,8 @@
  <div class="row"><button id="pinSave" class="pri">Change and publish</button><button id="pinCancel">Cancel</button></div>
 </dialog>
 </div>
-<script src="js/xlsx-lite.js"></script>
-<script src="js/store.js"></script>
-<script src="js/unlock.js"></script>
+<script src="js/xlsx-lite.js?v=7"></script>
+<script src="js/store.js?v=7"></script>
+<script src="js/unlock.js?v=7"></script>
 </body>
 </html>

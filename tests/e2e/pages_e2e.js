@@ -34,10 +34,8 @@ const fs=require('fs');
  await a.setInputFiles('#file',FIX);await a.waitForSelector('#dlg[open]');
  check((await a.textContent('#dlgInfo')).includes('3 orders'),'Excel template read in the browser with 3 orders');
  await a.click('#doImp');await a.waitForTimeout(300);
- check(await a.isVisible('#lanefix'),'old team names offer the switch to 4 lanes');
- await a.click('#tolanes');await a.waitForTimeout(200);
- check(!(await a.isVisible('#lanefix'))&&(await a.$$eval('#board .team[data-team="Left outer"] .card',e=>e.length))===5&&(await a.$$('#board .team[data-team="Life"]')).length===0,'switch moves Team Life into the Left outer lane');
- check((await a.$$eval('#aoomap #dyn path[stroke-opacity]',e=>e.length))===4,'map draws the four lanes');
+ check(!(await a.isVisible('#lanefix'))&&(await a.$$eval('#board .team[data-team="Right outer"] .card',e=>e.length))===5&&(await a.$$('#board .team[data-team="Life"]')).length===0,'Excel team Life is read as the Right outer lane (Shrine of Life, Iset)');
+ check((await a.$$eval('#aoomap #dyn .lanezone',e=>e.length))===4,'map draws the four lanes');
  await a.$eval('.mapwrap',e=>e.scrollIntoView({block:'center'}));
  await a.click('[data-tool=rally]');const box=await (await a.$('#aoomap')).boundingBox();await a.mouse.click(box.x+box.width*0.45,box.y+box.height*0.4);
  await a.click('#publish');await a.waitForTimeout(3000);check(remote.sha==='sha1'&&(await a.textContent('#saveState')).startsWith('Published'),'first publish');
@@ -50,6 +48,13 @@ const fs=require('fs');
  await m.fill('#me','DeityMo');await m.click('#meGo');await m.waitForSelector('#pd[open]');check((await m.textContent('#pdBody .marchview div')).includes('Join Keeche SA rally'),'member card shows March 1');
  await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/pages-member-card.png'});await m.click('#pdClose');
  await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/pages-member.png',fullPage:false});
+ // a plan published before the lanes (teams Life, Desert, War, Sky) opens as the four lanes for members
+ {const keep={content:remote.content,sha:remote.sha};
+  const f=await m.evaluate(()=>AOOStore.encrypt({v:2,spawn:'iset',teams:['Life','Desert','War','Sky','Outpost','Substitute'],players:[{id:'x1',name:'Oldie',call:'Oldie',team:'Life',building:'',troop:'',job:'',note:'',power:0,present:true,marches:['','','','','']}],orders:[],marks:[{t:'mark',kind:'rally',x:500,y:500,color:'War',label:''}]},'482917'));
+  remote.content=Buffer.from(JSON.stringify(f)).toString('base64');
+  const o=await ctx(390,844);await o.goto(B);await o.waitForSelector('#lock:not([hidden])');await o.fill('#mpin','482917');await o.click('#memberGo');await o.waitForSelector('#board .card:has-text("Oldie")',{timeout:15000});
+  check((await o.$$eval('#board .team[data-team="Right outer"] .card',e=>e.length))===1&&(await o.$$('#board .team[data-team="Life"]')).length===0&&(await o.$$eval('#aoomap #dyn .lanezone',e=>e.length))===4,'old published plan shows the four lanes to members');
+  remote.content=keep.content;remote.sha=keep.sha}
  // conflict: second admin publishes, first edits and publishes
  let a2=await ctx(1366,1500);await a2.goto(B);await a2.waitForSelector('#lock:not([hidden])');await a2.click('#adminBox summary');await a2.fill('#apin','482917');await a2.fill('#atok','good-token');await a2.click('#adminGo');await a2.waitForSelector('#board .card');
  await a2.click('#addobj');await a2.click('#publish');await a2.waitForTimeout(2500);check(remote.sha==='sha2','second admin publishes');
