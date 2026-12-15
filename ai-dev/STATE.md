@@ -10,11 +10,11 @@ Last updated: 2026-12-15
 - Production: not deployed. Owner must make the repo public and turn on Pages from main /docs.
 
 ## In progress
-- Branch `pages-static`: GitHub Pages version.
+- Branch `visual-contrast`: readability of cards, march chips and map labels.
 
 ## Next, in order
-1. Owner review of the pull request and screenshots.
-2. Owner: public repo, Pages on, admin token, first publish (GITHUB-PAGES.md).
+1. Owner review of the contrast pull request.
+2. Admin token needs Contents read/write on aoo-planner to publish (403 otherwise).
 3. Ideas from the strategy research not built yet: phase stepper, if-then retake buttons, teleport order per phase.
 
 ## Waiting on the owner

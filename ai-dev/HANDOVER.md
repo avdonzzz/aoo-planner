@@ -2,6 +2,13 @@
 
 Newest first. Template: `handover-entry.md`.
 
+## 2026-12-15 - Card and map contrast
+Objective: cards, icons and words easier to read (owner: "the cards icon and word contrast is hard to read").
+Tier: simple/standard (screen only). Changed both copies: docs/ and static/ planner.js + app.css.
+Changed: darker muted text (light #4f4532, dark #cfc8b6); role and power in ink colour; march chips bold with a dark number badge, empty slots dashed (no opacity), "Marches not set yet" when none; card border; disabled buttons .7; map labels scale with zoom (bigger on phones, short names when zoomed out), bolder label text and team badges; zoom/Fit/resize redraw.
+Tests: run_tests 60 passed; check_repo ok; pages e2e all passed. Screenshots light/dark before/after (Linux only, Chrome).
+Not verified: Windows, iPhone Safari. Rollback: revert the PR.
+
 ## 2026-12-15 - Pages 1.0.0 (docs/)
 Objective: host for free on GitHub; members unlock with a PIN instead of a password (owner, 2026-12-15).
 Tier: high-risk (sign-in change); owner chose the GitHub Pages option knowing the PIN-encrypted file can be brute-forced offline.

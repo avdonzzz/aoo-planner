@@ -94,7 +94,7 @@ function teamWarn(t){const ps=S.players.filter(p=>p.team===t);const pr=ps.filter
  const ab=ps.length-pr.length;if(ab)w.push(ab+' absent');return w}
 
 /* ---------- board ---------- */
-function card(p){const ms=p.marches.map((m,i)=>`<span class="${m?'':'e'}" title="March ${i+1}: ${esc(m||'not set')}">${i+1}. ${esc(m||'–')}</span>`).join('');
+function card(p){const ms=p.marches.some(Boolean)?p.marches.map((m,i)=>`<span class="${m?'':'e'}" title="March ${i+1}: ${esc(m||'not set')}"><b>${i+1}</b> ${esc(m||'not set')}</span>`).join(''):'<span class="none">Marches not set yet</span>';
  return `<button class="card${p.present?'':' abs'}${sel===p.id?' sel':''}${meId===p.id?' me':''}" data-id="${esc(p.id)}"><div class="r1"><span class="n">${esc(p.name)}</span>${p.present?'':'<span class="tag">absent</span>'}<span class="p">${esc(fmt(p.power))}</span></div><div class="ro">${esc(roleOf(p)||'No role yet')}${p.note?' · '+esc(p.note):''}</div><div class="ms">${ms}</div></button>`}
 function renderBoard(){
  const extra=[...new Set(S.players.map(p=>p.team).filter(t=>t&&!S.teams.includes(t)))];
@@ -180,6 +180,7 @@ const BLD=[[1060,215,'obel',''],[218,640,'obel',''],[1705,690,'obel',''],[826,12
  [822,932,'desert','i'],[1080,463,'desert','s'],[245,922,'sky','i'],[1630,432,'sky','s'],[945,700,'ark','']];
 const RINGS=[[262,172,232,138,'iset','i'],[1712,1262,262,208,'seth','s']];
 const RIDGES=[[[682,680],[972,866]],[[952,574],[1232,738]]];
+const SHORT={obel:'Obelisk',post:'Outpost',war:'War',life:'Life',desert:'Desert',sky:'Sky',ark:'Ark'};
 const NAME={obel:'Obelisk',post:'Outpost',war:'Shrine of War',life:'Shrine of Life',desert:'Desert Altar',sky:'Sky Altar',ark:'Ark of Osiris'};
 const CODE={war:'A1',desert:'A2',sky:'A3',life:'A4'};const HOLD={war:'War',desert:'Desert',sky:'Sky',life:'Life'};
 $('#key').innerHTML=[['obel','Obelisk (teleport)'],['post','Outpost'],['war','Shrine of War'],['life','Shrine of Life'],['desert','Desert Altar'],['sky','Sky Altar'],['ark','Ark of Osiris']].map(([k,n])=>`<span><i data-bg="${COL[k]}"></i>${n}</span>`).join('')+'<span><i class="ring ours"></i>Blue outline: our side</span><span><i class="ring enemy"></i>Red outline: enemy side</span>';
@@ -222,16 +223,17 @@ function drawMap(){
  const our=S.spawn==='seth'?'s':'i';
  $('#sp-iset').setAttribute('aria-pressed',our==='i');$('#sp-seth').setAttribute('aria-pressed',our==='s');
  $('#sp-iset').disabled=$('#sp-seth').disabled=!canEdit();
- let o='';const labels=[];const fs=28;
- RINGS.forEach(([cx,cy,rx,ry,k,sd])=>labels.push({x:cx,y:cy-20,nm:(k==='iset'?'Iset':'Seth')+' spawn'+(sd===our?' (us)':' (enemy)'),ring:COL[k],big:true}));
+ let o='';const labels=[];const px=svgEl.getBoundingClientRect().width||1000;const upx=view.w/px;
+ const fs=Math.max(28,Math.min(80,upx*12.5));const short=upx>2.6;
+ RINGS.forEach(([cx,cy,rx,ry,k,sd])=>labels.push({x:cx,y:cy-20,nm:(k==='iset'?'Iset':'Seth')+(short?'':' spawn')+(sd===our?' (us)':' (enemy)'),ring:COL[k],big:true}));
  BLD.map(([x,y,k,sd])=>({x,y,k,sd})).sort((a,b)=>a.y-b.y).forEach(b=>{const ours=b.sd===our;
-  const full=b.k==='post'?(b.sd==='i'?'Outpost of Iset':'Outpost of Seth'):NAME[b.k];const nm=(CODE[b.k]&&ours?CODE[b.k]+' ':'')+full;
+  const full=b.k==='post'?(b.sd==='i'?'Outpost of Iset':'Outpost of Seth'):NAME[b.k];const nm=short?(CODE[b.k]&&ours?CODE[b.k]+' ':'')+SHORT[b.k]:(CODE[b.k]&&ours?CODE[b.k]+' ':'')+full;
   o+=`<g transform="translate(${b.x} ${b.y}) scale(2.8) translate(${-b.x} ${-b.y})"><title>${esc(nm)}</title><ellipse cx="${b.x+4}" cy="${b.y+6}" rx="26" ry="11" fill="#5a3e1b" opacity=".18"/>${building(b.k,b.x,b.y)}</g>`;
   const team=ours&&HOLD[b.k]&&S.teams.includes(HOLD[b.k])?HOLD[b.k]:null;
-  labels.push({x:b.x,y:b.y+30+(b.k==='ark'?50:0),nm,ring:!b.sd?(b.k==='ark'?COL.ark:'#8a6a40'):ours?'#3a63d8':'#d2412a',big:b.k==='ark',team})});
- if(showL)labels.forEach(l=>{const w=l.nm.length*fs*0.56+28,h=fs+16;
-  o+=`<g pointer-events="none"><rect x="${l.x-w/2}" y="${l.y}" width="${w}" height="${h}" rx="12" fill="#fffaf0" stroke="${l.ring}" stroke-width="${l.big?6:4}"/><text x="${l.x}" y="${l.y+h/2+fs*.36}" text-anchor="middle" font-size="${fs}" fill="#1d1a14">${esc(l.nm)}</text>`;
-  if(l.team){const n=S.players.filter(p=>p.present&&p.team===l.team).length;const t='Team '+l.team+' · '+n;const tw=t.length*24*0.58+26;o+=`<rect x="${l.x-tw/2}" y="${l.y+h+6}" width="${tw}" height="36" rx="18" fill="${tcol(l.team)}"/><text x="${l.x}" y="${l.y+h+31}" text-anchor="middle" font-size="24" fill="#fff">${esc(t)}</text>`}
+  labels.push({x:b.x,y:b.y+26+(b.k==='ark'?50:0),nm,ring:!b.sd?(b.k==='ark'?COL.ark:'#8a6a40'):ours?'#3a63d8':'#d2412a',big:b.k==='ark',team})});
+ if(showL)labels.forEach(l=>{const w=l.nm.length*fs*0.58+fs,h=fs*1.5;
+  o+=`<g pointer-events="none"><rect x="${l.x-w/2}" y="${l.y}" width="${w}" height="${h}" rx="${fs*.4}" fill="#fffdf7" stroke="${l.ring}" stroke-width="${(l.big?.22:.16)*fs}"/><text x="${l.x}" y="${l.y+h/2+fs*.36}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#14110b">${esc(l.nm)}</text>`;
+  if(l.team){const n=S.players.filter(p=>p.present&&p.team===l.team).length;const t=(short?'':'Team ')+l.team+' · '+n;const bf=fs*.86,tw=t.length*bf*0.6+bf;o+=`<rect x="${l.x-tw/2}" y="${l.y+h+fs*.2}" width="${tw}" height="${bf*1.45}" rx="${bf*.72}" fill="${shade(tcol(l.team),.78)}" stroke="#fff" stroke-width="${bf*.1}"/><text x="${l.x}" y="${l.y+h+fs*.2+bf*1.03}" text-anchor="middle" font-size="${bf}" font-weight="700" fill="#fff">${esc(t)}</text>`}
   o+='</g>'});
  if(showP)S.marks.forEach((m,i)=>o+=markSvg(m,i));
  if(draft)o+=markSvg(draft,-1);
@@ -256,8 +258,9 @@ $('#lbl').onclick=()=>{showL=!showL;$('#lbl').setAttribute('aria-pressed',showL)
 $('#plan').onclick=()=>{showP=!showP;$('#plan').setAttribute('aria-pressed',showP);drawMap()};
 $('#sp-iset').onclick=()=>edit(()=>S.spawn='iset');$('#sp-seth').onclick=()=>edit(()=>S.spawn='seth');
 const svgEl=$('#aoomap');
-function zoom(f,cx,cy){cx??=view.x+view.w/2;cy??=view.y+view.h/2;const w=Math.max(400,Math.min(2600,view.w*f)),h=w*view.h/view.w;view={x:cx-(cx-view.x)*(w/view.w),y:cy-(cy-view.y)*(h/view.h),w,h};svgEl.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`)}
-$('#zin').onclick=()=>zoom(1/1.35);$('#zout').onclick=()=>zoom(1.35);$('#zre').onclick=()=>{view=innerWidth<700?{x:0,y:-350,w:2000,h:2000}:{...FULL};svgEl.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`)};
+function zoom(f,cx,cy){cx??=view.x+view.w/2;cy??=view.y+view.h/2;const w=Math.max(400,Math.min(2600,view.w*f)),h=w*view.h/view.w;view={x:cx-(cx-view.x)*(w/view.w),y:cy-(cy-view.y)*(h/view.h),w,h};drawMap()}
+$('#zin').onclick=()=>zoom(1/1.35);$('#zout').onclick=()=>zoom(1.35);$('#zre').onclick=()=>{view=innerWidth<700?{x:0,y:-235,w:2000,h:2000}:{...FULL};drawMap()};
+let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(drawMap,150)});
 const pt=e=>{const p=svgEl.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svgEl.getScreenCTM().inverse());return [q.x,q.y]};
 svgEl.addEventListener('pointerdown',e=>{const p=pt(e);const hitEl=e.target.closest('.hit');const ed=canEdit();
  if(ed&&tool==='erase'){if(hitEl){const i=+hitEl.dataset.mi;edit(()=>S.marks.splice(i,1))}return}
