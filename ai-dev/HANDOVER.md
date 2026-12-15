@@ -2,6 +2,12 @@
 
 Newest first. Template: `handover-entry.md`.
 
+## 2026-12-15 - Admin moves a player to another lane
+Objective: owner: "for admin, able to make the user card move to different lane".
+Changed (both copies): press and hold a card opens a move bar at the bottom with one button per lane/team plus Cancel; with a mouse, cards can be dragged onto a lane box; player dialog label "Lane or team". Assets ?v=8.
+Tests: run_tests 60 passed; pages e2e all passed (3 new: hold shows bar, bar moves, drag and drop moves).
+Then (owner): "Add player" button at the bottom of each lane box (new player in that lane, dialog opens; closing without Save adds nobody) and "Remove player" in the move bar (Undo brings back). e2e +3 checks. Assets ?v=9.
+
 ## 2026-12-15 - Lanes show on the live site
 Objective: owner said the live site was "still not updated" after PR 5. Pages had deployed fine (build for 3a4df59 and 8fb74ea succeeded); the published plan still used Life/Desert/War/Sky, so the map drew no lanes until an admin pressed the switch, and phones may cache js for 10 min.
 Changed: docs cleanPlan maps the old team names to lanes on every load (members see lanes at once); Excel import maps them too (both copies); script and css URLs carry ?v=5 so phones fetch the new files.
