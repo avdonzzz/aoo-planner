@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Plan history · AOO battle planner{% endblock %}
+{% block content %}
+<main class="band"><div class="wrap narrow">
+ <h1>Plan history</h1>
+ <p class="note">Every save is kept (the last 100). Restoring makes an old version the live plan again; nothing is deleted.</p>
+ <section class="panel" aria-labelledby="bkH">
+  <h2 id="bkH">Backup</h2>
+  <div class="row">
+   <a class="btn" href="{{ url_for('admin.backup') }}">Download the live plan</a>
+   <form method="post" action="{{ url_for('admin.restore_file') }}" enctype="multipart/form-data" class="row">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label for="bf" class="sr">Plan backup file</label>
+    <input id="bf" type="file" name="file" accept=".json,application/json" required>
+    <button>Restore from file</button>
+   </form>
+  </div>
+ </section>
+ <section class="panel" aria-labelledby="vH">
+  <h2 id="vH">Saved versions</h2>
+  {% if rows %}
+  <div class="scroll"><table>
+   <thead><tr><th>Version</th><th>Saved (UTC)</th><th>By</th><th>Note</th><th><span class="sr">Actions</span></th></tr></thead>
+   <tbody>
+   {% for r in rows %}
+   <tr>
+    <td>{{ r.version }}{% if loop.first %} (live){% endif %}</td>
+    <td>{{ r.saved_at[:16].replace('T', ' ') }}</td>
+    <td>{{ r.saved_by }}</td>
+    <td>{{ r.note }}</td>
+    <td>{% if not loop.first %}<form method="post" action="{{ url_for('admin.restore_version', version=r.version) }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button>Restore</button></form>{% endif %}</td>
+   </tr>
+   {% endfor %}
+   </tbody>
+  </table></div>
+  {% else %}
+  <p>No plan saved yet. Open the plan, import the roster and it saves by itself.</p>
+  {% endif %}
+ </section>
+</div></main>
+{% endblock %}

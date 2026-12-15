@@ -1,0 +1,5 @@
+# AOO battle planner. Offline install: pip install --no-index --find-links=wheels -r requirements.txt
+Flask==3.1.3
+waitress==3.0.2
+# Excel roster upload (same pin as the platform's other services)
+openpyxl==3.1.5

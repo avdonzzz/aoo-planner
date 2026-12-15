@@ -2,24 +2,27 @@
 
 One page. Rewrite it at the end of every session; history belongs in `HANDOVER.md`.
 
-Last updated: <YYYY-MM-DD>
+Last updated: 2026-12-15
 
 ## Where things stand
-- Version: <x.y.z> (<date>)
-- Last change: <one line>
-- Production: <where it runs; what has been verified there>
+- Version: 1.0.0 (2026-12-15), first build: sign-in (admin accounts, shared member password), Excel roster import with March 1-5, plan editor, map drawing tools, versions, backup, activity log.
+- Production: not deployed. Host not chosen.
 
 ## In progress
-- <branch or pull request, one line each>
+- Branch `app-1.0.0`, pull request for 1.0.0.
 
 ## Next, in order
-1. <next task>
+1. Owner review of the pull request and screenshots.
+2. Choose hosting reachable from phones (VPS or tunnel) with HTTPS; then a release package (`app-release`).
+3. Ideas from the strategy research not built yet: phase stepper, if-then retake buttons, teleport order per phase.
 
 ## Waiting on the owner
-- <decisions, reviews, files only the owner can supply>
+- Hosting decision.
+- Abbreviation meanings (SA/DA/SoL/SoW, GC) used in the template are still the earlier guess.
 
 ## Known red
 - `tools/known_failures.txt`. Nothing else may be failing.
 
 ## Watch out
-- <traps the next session should know>
+- Windows not tested. The map is drawn in `static/js/planner.js` (ported from the claude.ai artifact v2).
+- Changing the member password signs every member out (by design).
