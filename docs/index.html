@@ -118,7 +118,7 @@
    <div class="maphint" id="maphint">Drag to pan, use + and − to zoom.</div>
   </div>
   <div class="key" id="key"></div>
-  <p class="note">Building positions match the in-game map. A1 to A4 follow the spawn picked above; coloured badges show which team holds each building.</p>
+  <p class="note">Building positions match the in-game map. A1 to A4 follow the spawn picked above. The four coloured bands are the lanes from our spawn to the enemy: Left and Right as seen from our spawn facing the enemy, inner next to the middle, outer along the edge.</p>
  </div>
 </section>
 
@@ -127,6 +127,7 @@
  <div class="wrap">
   <h2>Teams</h2>
   <p class="note" id="boardhint">Tap a player to see their five marches.</p>
+  <div class="lanefix" id="lanefix" hidden><p>This plan still uses the teams Life, Desert, War and Sky. Switch them to the four lanes: Life to Left outer, Desert to Left inner, War to Right inner, Sky to Right outer. Players keep their places; move anyone after.</p><button id="tolanes">Switch to 4 lanes</button></div>
   <div class="board" id="board"></div>
  </div>
 </section>

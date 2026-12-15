@@ -4,7 +4,8 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=p=>!p?'':p>=1e6?(p/1e6).toFixed(p>=1e8?0:1)+'M':p>=1e3?Math.round(p/1e3)+'K':String(p);
 const num=v=>{if(typeof v==='number')return v;let s=String(v??'').trim().toLowerCase().replace(/[, _]/g,'');let m=1;if(/b$/.test(s))m=1e9;else if(/m$/.test(s))m=1e6;else if(/k$/.test(s))m=1e3;const n=parseFloat(s);return isNaN(n)?0:Math.round(n*m)};
 let uid=1;const nid=()=>'p'+Date.now().toString(36)+(uid++);
-const TEAMCOL={Life:'#2e9f6c',Desert:'#e08a2c',War:'#d2412a',Sky:'#3d8fe0',Outpost:'#8a6a40',Substitute:'#7c7f8f'};
+const LANES=['Left outer','Left inner','Right inner','Right outer'];const OLD4=['Life','Desert','War','Sky'];
+const TEAMCOL={'Left outer':'#3d8fe0','Left inner':'#2e9f6c','Right inner':'#e08a2c','Right outer':'#d2412a',Life:'#2e9f6c',Desert:'#e08a2c',War:'#d2412a',Sky:'#3d8fe0',Outpost:'#8a6a40',Substitute:'#7c7f8f'};
 const tcol=t=>TEAMCOL[t]||'#6b6f86';
 const BUILD=['SA','DA','SoL','SoW','Obelisk','Enemy Obelisk','Outpost','Enemy Outpost','Ark'];
 const TROOP=['Infantry','Cavalry','Archer','Mixed'];
@@ -12,22 +13,22 @@ const JOBS=['Rally','Garrison','GC','Join Rally','Offensive','Defensive','Ark ca
 
 /* the example plan from this alliance, shown until a roster is imported or a shared plan loads */
 const P=(name,call,team,building,troop,job,note='',marches=[])=>({id:nid(),name,call,team,building,troop,job,note,power:0,present:true,marches:[0,1,2,3,4].map(i=>marches[i]||'')});
-const SAMPLE=()=>({v:2,spawn:'iset',teams:['Life','Desert','War','Sky','Outpost','Substitute'],
+const SAMPLE=()=>({v:2,spawn:'iset',teams:[...LANES,'Outpost','Substitute'],
  players:[
-  P('ᴬˣ Keeche ˢ*','Keeche','Life','SA','Infantry','Rally'),P('ᴬˣlขยoy (pop)*','pop','Life','SoL','Infantry','Garrison'),
-  P('ᴬˣ DeityMo*','DeityMo','Life','SA','Infantry','GC','INF GC join rally Keeche',['Join rally Keeche (Infantry)']),
-  P('KAIWHAN (gasoline)*','GASOLINE','Life','Obelisk','Cavalry','GC','',['Cavalry garrison, join Alist rally']),P('ᴬˣ BigGiz ˢ','BigGiz','Life','','',''),
-  P('ᴬˣ神SOMMHAI*','SOMMHAI','Desert','DA','Infantry','Garrison'),P('ᴬˣ Nuunoi ˢ*','Nuunoi','Desert','DA','Archer','Rally'),
-  P('ᴬˣ Alɨst ˢ*','Alist','Desert','','',''),P('ᴬˣ NàNá なな*','NANA','Desert','','',''),P('ᴬˣ man ˢ','man','Desert','','',''),
-  P('ᴬˣKen魔*','Kenny','War','DA','Cavalry','Rally'),P('ᴬˣWendyBB*','WendyBB','War','SoW','Infantry','Garrison'),P('ᴬˣ3ugPooh*','3ugPooh','War','DA','Cavalry','GC'),
-  P('ᴬˣ肥肥*','肥肥','War','','',''),P('ᴬˣメXøløメ','Xolo','War','','',''),
-  P('ᴬˣ神秘Myst*','Myst','Sky','SA','Cavalry','Garrison'),P('ᴬˣsomeass*','someass','Sky','','',''),P('ᴬˣBuldogMiao*','BuldogMiao','Sky','','',''),
-  P('ᴬˣWreck*','Wreck','Sky','','',''),P('ᴬˣAvDon','AvDon','Sky','Obelisk','','Garrison'),
+  P('ᴬˣ Keeche ˢ*','Keeche','Left outer','SA','Infantry','Rally'),P('ᴬˣlขยoy (pop)*','pop','Left outer','SoL','Infantry','Garrison'),
+  P('ᴬˣ DeityMo*','DeityMo','Left outer','SA','Infantry','GC','INF GC join rally Keeche',['Join rally Keeche (Infantry)']),
+  P('KAIWHAN (gasoline)*','GASOLINE','Left outer','Obelisk','Cavalry','GC','',['Cavalry garrison, join Alist rally']),P('ᴬˣ BigGiz ˢ','BigGiz','Left outer','','',''),
+  P('ᴬˣ神SOMMHAI*','SOMMHAI','Left inner','DA','Infantry','Garrison'),P('ᴬˣ Nuunoi ˢ*','Nuunoi','Left inner','DA','Archer','Rally'),
+  P('ᴬˣ Alɨst ˢ*','Alist','Left inner','','',''),P('ᴬˣ NàNá なな*','NANA','Left inner','','',''),P('ᴬˣ man ˢ','man','Left inner','','',''),
+  P('ᴬˣKen魔*','Kenny','Right inner','DA','Cavalry','Rally'),P('ᴬˣWendyBB*','WendyBB','Right inner','SoW','Infantry','Garrison'),P('ᴬˣ3ugPooh*','3ugPooh','Right inner','DA','Cavalry','GC'),
+  P('ᴬˣ肥肥*','肥肥','Right inner','','',''),P('ᴬˣメXøløメ','Xolo','Right inner','','',''),
+  P('ᴬˣ神秘Myst*','Myst','Right outer','SA','Cavalry','Garrison'),P('ᴬˣsomeass*','someass','Right outer','','',''),P('ᴬˣBuldogMiao*','BuldogMiao','Right outer','','',''),
+  P('ᴬˣWreck*','Wreck','Right outer','','',''),P('ᴬˣAvDon','AvDon','Right outer','Obelisk','','Garrison'),
   P('ᴬˣ vi','vi','Outpost','Enemy Outpost','','Offensive'),P('ᴷˢメSAITAMA ツ','SAITAMA','Outpost','Outpost','','Defensive')],
  orders:[
-  {title:'Full T1 Obelisk fast grab',lines:['Team Life/Desert - Keeche','Team War/Sky - Myst']},
-  {title:'Own Obelisk Rally',lines:['Team Life - Alist (Cavalry) ᴬˣGASOLINE Cavalry Garrison Join Rally','Team Sky - AvDon (Infantry) ᴬˣsomeass Infantry Garrison Join Rally']},
-  {title:'Enemy Obelisk Rally',lines:['Team Desert - NANA (Infantry; break at Desert Altar; carry GC)','Team War - Kenny (Cavalry; hit obelisk)']}],
+  {title:'Full T1 Obelisk fast grab',lines:['Left lanes - Keeche','Right lanes - Myst']},
+  {title:'Own Obelisk Rally',lines:['Left outer - Alist (Cavalry) ᴬˣGASOLINE Cavalry Garrison Join Rally','Right outer - AvDon (Infantry) ᴬˣsomeass Infantry Garrison Join Rally']},
+  {title:'Enemy Obelisk Rally',lines:['Left inner - NANA (Infantry; break at Desert Altar; carry GC)','Right inner - Kenny (Cavalry; hit obelisk)']}],
  marks:[]});
 
 const ROLE=AOO.role;
@@ -41,7 +42,7 @@ function cleanPlan(d){if(!d||typeof d!=='object'||Array.isArray(d))throw new Err
  const num=(v,lo,hi)=>{if(typeof v!=='number'||!isFinite(v)||v<lo||v>hi)throw new Error('A map drawing is out of range.');return Math.round(v*10)/10};
  const arr=(v,max,what)=>{if(v==null)return[];if(!Array.isArray(v)||v.length>max)throw new Error('The plan has too many '+what+'.');return v};
  let teams=[...new Set((Array.isArray(d.teams)?d.teams:[]).slice(0,20).map(t=>str(t,40)).filter(Boolean))];
- if(!teams.length)teams=['Life','Desert','War','Sky','Outpost','Substitute'];
+ if(!teams.length)teams=[...LANES,'Outpost','Substitute'];
  const players=arr(d.players,200,'players').map((p,i)=>{if(!p||typeof p!=='object')throw new Error('A player is not valid.');const ms=Array.isArray(p.marches)?p.marches:[];
   return {id:typeof p.id==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(p.id)?p.id:'p'+i,name:str(p.name,80)||'Unnamed',call:str(p.call,40),team:str(p.team,40),building:str(p.building,40),troop:str(p.troop,30),job:str(p.job,40),note:str(p.note,200),
    power:typeof p.power==='number'&&isFinite(p.power)?Math.max(0,Math.min(Math.round(p.power),1e12)):0,present:p.present!==false,marches:[0,1,2,3,4].map(j=>str(ms[j],120))}});
@@ -126,11 +127,12 @@ function teamWarn(t){const ps=S.players.filter(p=>p.team===t);const pr=ps.filter
 function card(p){const ms=p.marches.some(Boolean)?p.marches.map((m,i)=>`<span class="${m?'':'e'}" title="March ${i+1}: ${esc(m||'not set')}"><b>${i+1}</b> ${esc(m||'not set')}</span>`).join(''):'<span class="none">Marches not set yet</span>';
  return `<button class="card${p.present?'':' abs'}${sel===p.id?' sel':''}${meId===p.id?' me':''}" data-id="${esc(p.id)}"><div class="r1"><span class="n">${esc(p.name)}</span>${p.present?'':'<span class="tag">absent</span>'}<span class="p">${esc(fmt(p.power))}</span></div><div class="ro">${esc(roleOf(p)||'No role yet')}${p.note?' · '+esc(p.note):''}</div><div class="ms">${ms}</div></button>`}
 function renderBoard(){
+ const old=canEdit()&&S.players.some(p=>OLD4.includes(p.team));$('#lanefix').hidden=!old;
  const extra=[...new Set(S.players.map(p=>p.team).filter(t=>t&&!S.teams.includes(t)))];
  const teams=[...S.teams,...extra,''];
  $('#board').innerHTML=teams.map(t=>{const ps=S.players.filter(p=>(p.team||'')===t);if(t===''&&!ps.length&&!sel)return '';
   const pr=ps.filter(p=>p.present).length;const w=teamWarn(t);
-  return `<div class="team${sel?' tgt':''}" data-team="${esc(t)}" data-tc="${tcol(t)}"><h3>${t?(combat().includes(t)?'Team ':'')+esc(t):'No team yet'}<small>${pr}${ps.length!==pr?' of '+ps.length:''} players</small></h3>${w.map(x=>`<div class="warn">${esc(x)}</div>`).join('')}${ps.map(card).join('')||'<div class="empty">Nobody here yet</div>'}</div>`}).join('');
+  return `<div class="team${sel?' tgt':''}" data-team="${esc(t)}" data-tc="${tcol(t)}"><h3>${t?(LANES.includes(t)?esc(t)+' lane':(combat().includes(t)?'Team ':'')+esc(t)):'No team yet'}<small>${pr}${ps.length!==pr?' of '+ps.length:''} players</small></h3>${w.map(x=>`<div class="warn">${esc(x)}</div>`).join('')}${ps.map(card).join('')||'<div class="empty">Nobody here yet</div>'}</div>`}).join('');
  applyVars($('#board'));$('#boardhint').textContent=sel?'Now tap the team to move '+(S.players.find(p=>p.id===sel)?.call||'them')+' into, or tap them again to cancel.':canEdit()?'Tap a player to edit their role and marches. Press and hold a player to move them to another team.':'Tap a player to see their five marches.';
 }
 function renderStats(){const pr=S.players.filter(p=>p.present);const tp=pr.reduce((a,p)=>a+(p.power||0),0);
@@ -194,6 +196,7 @@ $('#obj').addEventListener('change',e=>{const i=e.target.dataset.o;if(i===undefi
 $('#obj').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b)edit(()=>S.orders.splice(+b.dataset.del,1))});
 $('#addobj').onclick=()=>edit(()=>S.orders.push({title:'New order',lines:[]}));
 
+$('#tolanes').onclick=()=>edit(()=>{const m={Life:'Left outer',Desert:'Left inner',War:'Right inner',Sky:'Right outer'};S.teams=[...new Set([...LANES,...S.teams.map(t=>m[t]||t)])];S.players.forEach(p=>{if(m[p.team])p.team=m[p.team]});S.marks.forEach(k=>{if(m[k.color])k.color=m[k.color]})});
 /* fill gaps: with players absent, move joining substitutes and players without a team into the thinnest teams */
 $('#autofill').onclick=()=>{let moved=0;edit(()=>{const C=combat();const pool=S.players.filter(p=>p.present&&(!p.team||p.team==='Substitute')).sort((a,b)=>(b.power||0)-(a.power||0));
  const total=S.players.filter(p=>p.present&&(C.includes(p.team)||!p.team||p.team==='Substitute')).length;const target=Math.min(10,Math.ceil(total/C.length));
@@ -207,6 +210,11 @@ const BLD=[[1060,215,'obel',''],[218,640,'obel',''],[1705,690,'obel',''],[826,12
  [687,255,'post','i'],[355,430,'post','i'],[668,470,'post','i'],[1237,898,'post','s'],[1572,896,'post','s'],[1242,1127,'post','s'],
  [548,742,'war','i'],[1355,643,'war','s'],[488,1162,'life','i'],[1354,255,'life','s'],
  [822,932,'desert','i'],[1080,463,'desert','s'],[245,922,'sky','i'],[1630,432,'sky','s'],[945,700,'ark','']];
+/* four lanes from Iset to Seth: two in each half of the map, inner (next to the middle) and outer (along the edge) */
+const LANEPATH={ur_out:[[262,172],[1060,215],[1354,255],[1630,432],[1705,690],[1712,1262]],ur_in:[[262,172],[687,255],[1080,463],[1355,643],[1572,896],[1712,1262]],ll_in:[[262,172],[668,470],[548,742],[822,932],[1242,1127],[1712,1262]],ll_out:[[262,172],[355,430],[218,640],[245,922],[488,1162],[826,1205],[1712,1262]]};
+const LANETAG={ur_out:[1590,790],ur_in:[1200,560],ll_in:[640,880],ll_out:[330,1070]};
+/* Left and Right are as seen from our spawn, facing the enemy */
+const laneKey=(t,our)=>{const left=/^left/i.test(t),out=/outer/i.test(t);const ur=(our==='i')===left;return (ur?'ur':'ll')+(out?'_out':'_in')};
 const RINGS=[[262,172,232,138,'iset','i'],[1712,1262,262,208,'seth','s']];
 const RIDGES=[[[682,680],[972,866]],[[952,574],[1232,738]]];
 const SHORT={obel:'Obelisk',post:'Outpost',war:'War',life:'Life',desert:'Desert',sky:'Sky',ark:'Ark'};
@@ -241,7 +249,7 @@ function ground(){let o=`<defs>
 const GROUND=ground();
 const FULL={x:0,y:0,w:2000,h:1530};let view={...FULL};
 if(innerWidth<700)view={x:0,y:-235,w:2000,h:2000};
-let tool='move',tcolor='War',draft=null,drag=null,showL=true,showP=true;
+let tool='move',tcolor='Left outer',draft=null,drag=null,showL=true,showP=true;
 const MARKS={rally:c=>`<path d="M-2 -46V8" stroke="#3b2a14" stroke-width="5"/><path d="M0 -46L36 -34L0 -22Z" fill="${c}" stroke="#fff" stroke-width="2.5"/>`,
  garrison:c=>`<path d="M0 -44L28 -36V-14C28 2 14 12 0 18C-14 12 -28 2 -28 -14V-36Z" fill="${c}" stroke="#fff" stroke-width="3"/><path d="M0 -30V4M-12 -14H12" stroke="#fff" stroke-width="4"/>`,
  teleport:c=>`<ellipse rx="34" ry="18" fill="none" stroke="${c}" stroke-width="5"/><ellipse rx="20" ry="10" fill="none" stroke="#fff" stroke-width="4"/><ellipse rx="8" ry="4" fill="${c}"/>`,
@@ -254,16 +262,20 @@ function drawMap(){
  $('#sp-iset').disabled=$('#sp-seth').disabled=!canEdit();
  let o='';const labels=[];const px=svgEl.getBoundingClientRect().width||1000;const upx=view.w/px;
  const fs=Math.max(28,Math.min(80,upx*12.5));const short=upx>2.6;
+ const lanes=LANES.filter(t=>S.teams.includes(t));
+ lanes.forEach(t=>{const k=laneKey(t,our);const c=tcol(t);const d=LANEPATH[k].map((q,j)=>(j?'L':'M')+q[0]+' '+q[1]).join('');o+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="54" stroke-opacity=".32" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${shade(c,.8)}" stroke-width="6" stroke-dasharray="22 16" stroke-linejoin="round"/>`});
  RINGS.forEach(([cx,cy,rx,ry,k,sd])=>labels.push({x:cx,y:cy-20,nm:(k==='iset'?'Iset':'Seth')+(short?'':' spawn')+(sd===our?' (us)':' (enemy)'),ring:COL[k],big:true}));
  BLD.map(([x,y,k,sd])=>({x,y,k,sd})).sort((a,b)=>a.y-b.y).forEach(b=>{const ours=b.sd===our;
   const full=b.k==='post'?(b.sd==='i'?'Outpost of Iset':'Outpost of Seth'):NAME[b.k];const nm=short?(CODE[b.k]&&ours?CODE[b.k]+' ':'')+SHORT[b.k]:(CODE[b.k]&&ours?CODE[b.k]+' ':'')+full;
   o+=`<g transform="translate(${b.x} ${b.y}) scale(2.8) translate(${-b.x} ${-b.y})"><title>${esc(nm)}</title><ellipse cx="${b.x+4}" cy="${b.y+6}" rx="26" ry="11" fill="#5a3e1b" opacity=".18"/>${building(b.k,b.x,b.y)}</g>`;
-  const team=ours&&HOLD[b.k]&&S.teams.includes(HOLD[b.k])?HOLD[b.k]:null;
+  const team=!lanes.length&&ours&&HOLD[b.k]&&S.teams.includes(HOLD[b.k])?HOLD[b.k]:null;
   labels.push({x:b.x,y:b.y+26+(b.k==='ark'?50:0),nm,ring:!b.sd?(b.k==='ark'?COL.ark:'#8a6a40'):ours?'#3a63d8':'#d2412a',big:b.k==='ark',team})});
  if(showL)labels.forEach(l=>{const w=l.nm.length*fs*0.58+fs,h=fs*1.5;
   o+=`<g pointer-events="none"><rect x="${l.x-w/2}" y="${l.y}" width="${w}" height="${h}" rx="${fs*.4}" fill="#fffdf7" stroke="${l.ring}" stroke-width="${(l.big?.22:.16)*fs}"/><text x="${l.x}" y="${l.y+h/2+fs*.36}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#14110b">${esc(l.nm)}</text>`;
   if(l.team){const n=S.players.filter(p=>p.present&&p.team===l.team).length;const t=(short?'':'Team ')+l.team+' · '+n;const bf=fs*.86,tw=t.length*bf*0.6+bf;o+=`<rect x="${l.x-tw/2}" y="${l.y+h+fs*.2}" width="${tw}" height="${bf*1.45}" rx="${bf*.72}" fill="${shade(tcol(l.team),.78)}" stroke="#fff" stroke-width="${bf*.1}"/><text x="${l.x}" y="${l.y+h+fs*.2+bf*1.03}" text-anchor="middle" font-size="${bf}" font-weight="700" fill="#fff">${esc(t)}</text>`}
   o+='</g>'});
+ if(showL)lanes.forEach(t=>{const [x0,y]=LANETAG[laneKey(t,our)];const n=S.players.filter(p=>p.present&&p.team===t).length;const tx=t+' · '+n;const bf=fs*.95,tw=tx.length*bf*0.6+bf;const x=Math.max(view.x+tw/2+8,Math.min(view.x+view.w-tw/2-8,x0));
+  o+=`<g pointer-events="none"><rect x="${x-tw/2}" y="${y-bf*.75}" width="${tw}" height="${bf*1.5}" rx="${bf*.75}" fill="${shade(tcol(t),.78)}" stroke="#fff" stroke-width="${bf*.1}"/><text x="${x}" y="${y+bf*.36}" text-anchor="middle" font-size="${bf}" font-weight="700" fill="#fff">${esc(tx)}</text></g>`});
  if(showP)S.marks.forEach((m,i)=>o+=markSvg(m,i));
  if(draft)o+=markSvg(draft,-1);
  const svg=$('#aoomap');if(!svg.querySelector('#dyn'))svg.innerHTML=GROUND+'<g id="dyn"></g>';svg.querySelector('#dyn').innerHTML=o;svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);
@@ -274,7 +286,7 @@ function markSvg(m,i){const c=tcol(m.color);const hit=i>=0?` class="hit" data-mi
  const d=m.pts.map((p,j)=>(j?'L':'M')+p[0].toFixed(0)+' '+p[1].toFixed(0)).join('');const L=m.pts[m.pts.length-1],F=m.pts[0];
  const dash=m.t==='route'?' stroke-dasharray="26 16"':'';const mx=(F[0]+L[0])/2,my=(F[1]+L[1])/2;
  return `<g${hit}><path d="${d}" fill="none" stroke="#fff" stroke-width="20" stroke-linejoin="round" stroke-linecap="round" opacity=".7"/><path d="${d}" fill="none" stroke="${c}" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"${dash} marker-end="url(#ah)"/>${m.t==='route'?m.pts.slice(0,-1).map(p=>`<circle cx="${p[0].toFixed(0)}" cy="${p[1].toFixed(0)}" r="9" fill="#fff" stroke="${c}" stroke-width="4"/>`).join(''):''}<path d="${d}" fill="none" stroke="transparent" stroke-width="44"/>${lab?`<rect x="${mx-lw/2}" y="${my-46}" width="${lw}" height="36" rx="8" fill="${c}"/><text x="${mx}" y="${my-20}" text-anchor="middle" font-size="24" fill="#fff">${lab}</text>`:''}</g>`}
-const SWT=['War','Desert','Sky','Life','Outpost'];
+const SWT=[...LANES,'Outpost'];
 $('#swatches').innerHTML=SWT.map(t=>`<button class="sw" data-c="${t}" data-tc="${tcol(t)}" aria-label="Team ${t} colour" aria-pressed="${t===tcolor}"></button>`).join('');
 applyVars($('#swatches'));
 $('#swatches').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;tcolor=b.dataset.c;$('#swatches').querySelectorAll('button').forEach(x=>{x.setAttribute('aria-pressed',x===b)})};
@@ -338,7 +350,7 @@ $('#doImp').onclick=()=>{const m={};FIELDS.forEach(f=>m[f.k]=+$('#m-'+f.k).value
 /* ---------- plan text ---------- */
 function planText(withM){const L=[];
  S.teams.forEach(t=>{const ps=S.players.filter(p=>p.team===t&&p.present);if(!ps.length)return;
-  L.push(combat().includes(t)?`Team ${t} (${ps.length})`:t);
+  L.push(LANES.includes(t)?`${t} lane (${ps.length})`:combat().includes(t)?`Team ${t} (${ps.length})`:t);
   ps.forEach(p=>{const r=roleOf(p);L.push(p.name+(r?` (${r})`:'')+(p.note?' '+p.note:''));if(withM)p.marches.forEach((m,i)=>{if(m)L.push(`   M${i+1}: ${m}`)})});L.push('')});
  S.orders.forEach(o=>{if(o.lines.length)L.push(o.title,...o.lines,'')});
  return L.join('\n').trim()}

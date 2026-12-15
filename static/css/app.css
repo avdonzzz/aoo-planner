@@ -154,3 +154,4 @@ details[open].panel summary::after{content:"Hide"}
 .team{border-top-color:var(--tc,#888)}
 @media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}.who{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+.lanefix{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:8px 0 4px;padding:10px 12px;border:1px solid var(--gold);border-radius:10px;background:var(--chip)}.lanefix p{margin:0;flex:1 1 280px;font-size:14px}
