@@ -293,7 +293,7 @@ function drawMap(){
  const sp=S.spawn==='seth'?'seth':'iset';const home=RINGS.find(q=>q[5]===our);
  /* a lane is the area around one of our buildings, reached from our spawn */
  lanes.forEach(t=>{const b=BLD.find(q=>q[2]===LANEB[sp][t]&&q[3]===our);if(!b)return;const c=tcol(t);
-  o+=`<path d="M${home[0]} ${home[1]}L${b[0]} ${b[1]}" fill="none" stroke="${c}" stroke-width="40" stroke-opacity=".28" stroke-linecap="round"/><path d="M${home[0]} ${home[1]}L${b[0]} ${b[1]}" fill="none" stroke="${shade(c,.8)}" stroke-width="6" stroke-dasharray="22 16" stroke-opacity=".8"/><ellipse class="lanezone" cx="${b[0]}" cy="${b[1]+10}" rx="170" ry="100" fill="${c}" fill-opacity=".3" stroke="${shade(c,.75)}" stroke-width="7" stroke-dasharray="26 14"/>`});
+  o+=(phase||focusId?'':`<path d="M${home[0]} ${home[1]}L${b[0]} ${b[1]}" fill="none" stroke="${c}" stroke-width="40" stroke-opacity=".28" stroke-linecap="round"/><path d="M${home[0]} ${home[1]}L${b[0]} ${b[1]}" fill="none" stroke="${shade(c,.8)}" stroke-width="6" stroke-dasharray="22 16" stroke-opacity=".8"/>`)+`<ellipse class="lanezone" cx="${b[0]}" cy="${b[1]+10}" rx="170" ry="100" fill="${c}" fill-opacity=".3" stroke="${shade(c,.75)}" stroke-width="7" stroke-dasharray="26 14"/>`});
  RINGS.forEach(([cx,cy,rx,ry,k,sd])=>labels.push({x:cx,y:cy-20,nm:(k==='iset'?'Iset':'Seth')+(short?'':' spawn')+(sd===our?' (us)':' (enemy)'),ring:COL[k],big:true}));
  BLD.map(([x,y,k,sd])=>({x,y,k,sd})).sort((a,b)=>a.y-b.y).forEach(b=>{const ours=b.sd===our;
   const full=b.k==='post'?(b.sd==='i'?'Outpost of Iset':'Outpost of Seth'):NAME[b.k];const nm=short?(CODE[b.k]&&ours?CODE[b.k]+' ':'')+SHORT[b.k]:(CODE[b.k]&&ours?CODE[b.k]+' ':'')+full;
@@ -304,11 +304,46 @@ function drawMap(){
   o+=`<g pointer-events="none"><rect x="${l.x-w/2}" y="${l.y}" width="${w}" height="${h}" rx="${fs*.4}" fill="#fffdf7" stroke="${l.ring}" stroke-width="${(l.big?.22:.16)*fs}"/><text x="${l.x}" y="${l.y+h/2+fs*.36}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#14110b">${esc(l.nm)}</text>`;
   if(l.team){const n=S.players.filter(p=>p.present&&p.team===l.team).length;const t=(short||LANES.includes(l.team)?'':'Team ')+l.team+(LANES.includes(l.team)&&!short?' lane':'')+' · '+n;const bf=fs*.86,tw=t.length*bf*0.6+bf;o+=`<rect x="${l.x-tw/2}" y="${l.y+h+fs*.2}" width="${tw}" height="${bf*1.45}" rx="${bf*.72}" fill="${shade(tcol(l.team),.78)}" stroke="#fff" stroke-width="${bf*.1}"/><text x="${l.x}" y="${l.y+h+fs*.2+bf*1.03}" text-anchor="middle" font-size="${bf}" font-weight="700" fill="#fff">${esc(t)}</text>`}
   o+='</g>'});
+ if(phase)o+=phaseSvg(our);
+ if(focusId)o+=marchSvg(focusId,our);
  if(showP)S.marks.forEach((m,i)=>o+=markSvg(m,i));
  if(draft)o+=markSvg(draft,-1);
  const svg=$('#aoomap');if(!svg.querySelector('#dyn'))svg.innerHTML=GROUND+'<g id="dyn"></g>';svg.querySelector('#dyn').innerHTML=o;svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);
  $('#maphint').textContent=canEdit()?HINT[tool]:'Drag to pan, use + and − to zoom.';
 }
+/* ---------- automatic moves ---------- */
+/* by phase: 1 each lane takes the obelisk or outpost nearest its building, 2 the lane's building, 3 inner lanes push the Ark, outer lanes hold */
+let phase=0,focusId=null;
+const ourB=(k,our)=>BLD.find(q=>q[2]===k&&q[3]===our);
+const near=(x,y,f)=>BLD.filter(f).sort((a,b)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y))[0];
+const P1=new Map();
+function laneSteps(t,our){const sp=our==='s'?'seth':'iset';const home=RINGS.find(q=>q[5]===our);const b=ourB(LANEB[sp][t],our);if(!b)return null;
+ if(!P1.has(our+t)){/* outer lanes pick first; no two lanes share a first target */const taken=[];['Left outer','Right outer','Left inner','Right inner'].forEach(l=>{const lb=ourB(LANEB[sp][l],our);if(!lb)return;const f=near(lb[0],lb[1],q=>(q[2]==='obel'||(q[2]==='post'&&q[3]===our))&&!taken.includes(q));taken.push(f);P1.set(our+l,f)})}
+ const first=P1.get(our+t);
+ const ark=BLD.find(q=>q[2]==='ark');const inner=/inner/i.test(t);
+ return [[home[0],home[1]],[first[0],first[1]],[b[0],b[1]],inner?[ark[0],ark[1]]:[b[0],b[1]]]}
+function arrow(a,b,c,n,faint){if(a[0]===b[0]&&a[1]===b[1])return `<circle cx="${b[0]}" cy="${b[1]+8}" r="58" fill="none" stroke="${c}" stroke-width="10" stroke-dasharray="18 12" opacity="${faint?.35:1}"/>`;
+ const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,s=[a[0]+ux*40,a[1]+uy*40],e=[b[0]-ux*55,b[1]-uy*55];const mx=(s[0]+e[0])/2-uy*40,my=(s[1]+e[1])/2+ux*40;
+ const d=`M${s[0].toFixed(0)} ${s[1].toFixed(0)}Q${mx.toFixed(0)} ${my.toFixed(0)} ${e[0].toFixed(0)} ${e[1].toFixed(0)}`;
+ return `<g opacity="${faint?.35:1}" pointer-events="none"><path d="${d}" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="13" stroke-linecap="round" marker-end="url(#ah)"/>${n?`<circle cx="${mx.toFixed(0)}" cy="${my.toFixed(0)}" r="30" fill="${c}" stroke="#fff" stroke-width="5"/><text x="${mx.toFixed(0)}" y="${(my+11).toFixed(0)}" text-anchor="middle" font-size="32" font-weight="700" fill="#fff">${n}</text>`:''}</g>`}
+function phaseSvg(our){let o='';LANES.filter(t=>S.teams.includes(t)).forEach(t=>{const st=laneSteps(t,our);if(!st)return;const c=shade(tcol(t),.85);
+ for(let i=1;i<=3;i++){if(phase!==4&&i>phase)break;o+=arrow(st[i-1],st[i],c,i,phase!==4&&i<phase)}});return o}
+/* a player's five marches: words in each march (SA, DA, SoW, SoL, Ark, Obelisk, Outpost, enemy, join rally <name>) point at a place */
+const KW=[[/\bark\b/i,'ark'],[/\bsa\b|sky/i,'sky'],[/\bda\b|desert/i,'desert'],[/\bsow\b|shrine of war|\bwar\b/i,'war'],[/\bsol\b|shrine of life|\blife\b/i,'life'],[/obel/i,'obel'],[/outpost/i,'post']];
+function marchTarget(txt,p,our,depth){if(!txt)return null;const sp=our==='s'?'seth':'iset';
+ const j=txt.match(/join\s+(?:rally\s+)?([^\s(]+)/i);if(j&&depth<2){const q=S.players.find(x=>x!==p&&(x.call||'').toLowerCase()===j[1].toLowerCase()||x!==p&&x.name.toLowerCase().includes(j[1].toLowerCase()));if(q){const t=marchTarget(q.marches.find(Boolean)||q.building,q,our,depth+1)||marchTarget(q.building,q,our,depth+1);if(t)return t}}
+ const enemy=/enemy/i.test(txt);const side=enemy?(our==='i'?'s':'i'):our;const lb=LANEB[sp][p.team]?ourB(LANEB[sp][p.team],our):null;const ref=lb||RINGS.find(q=>q[5]===our);
+ for(const [re,k] of KW){if(!re.test(txt))continue;if(k==='ark')return BLD.find(q=>q[2]==='ark');
+  if(k==='obel')return near(ref[0],ref[1],q=>q[2]==='obel'&&(!enemy||Math.hypot(q[0]-ref[0],q[1]-ref[1])>400));
+  if(k==='post')return near(ref[0],ref[1],q=>q[2]==='post'&&q[3]===side);
+  return BLD.find(q=>q[2]===k&&q[3]===side)}
+ return null}
+function marchSvg(id,our){const p=S.players.find(x=>x.id===id);if(!p)return '';const home=RINGS.find(q=>q[5]===our);const c='#7a2bd6';let o='';const seen={};
+ p.marches.forEach((m,i)=>{const t=marchTarget(m,p,our,0)||(i===0?marchTarget(p.building,p,our,0):null);if(!t)return;const k=t[0]+','+t[1];const off=(seen[k]=(seen[k]||0)+1)-1;
+  o+=arrow([home[0]+off*70,home[1]+off*40],[t[0]+off*70,t[1]-off*10],c,i+1,false)});
+ const nm=esc(p.call||p.name);o+=`<g pointer-events="none"><rect x="${home[0]-170}" y="${home[1]+60}" width="340" height="56" rx="14" fill="${c}"/><text x="${home[0]}" y="${home[1]+98}" text-anchor="middle" font-size="32" font-weight="700" fill="#fff">${nm}'s marches</text></g>`;return o}
+$('#phases').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(!b)return;phase=+b.dataset.ph;focusId=null;$('#phases').querySelectorAll('[data-ph]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawMap()});
+$('#pdMap').onclick=()=>{focusId=pdId;$('#pd').close();drawMap();$('.mapwrap').scrollIntoView({block:'center'})};
 function markSvg(m,i){const c=tcol(m.color);const hit=i>=0?` class="hit" data-mi="${i}"`:'';const lab=m.label?esc(m.label):'';const lw=(m.label||'').length*24*0.58+22;
  if(m.t==='mark'){const tx=m.kind==='text';return `<g${hit} transform="translate(${m.x.toFixed(0)} ${m.y.toFixed(0)})"><ellipse cy="6" rx="30" ry="10" fill="#000" opacity="${tx?0:.18}"/>${MARKS[m.kind](c)}${lab?`<rect x="${-lw/2}" y="${tx?-20:24}" width="${lw}" height="36" rx="8" fill="${tx?c:'#fffaf0'}" stroke="${c}" stroke-width="3"/><text y="${tx?6:50}" text-anchor="middle" font-size="24" fill="${tx?'#fff':'#1d1a14'}">${lab}</text>`:''}<rect x="-40" y="-50" width="80" height="80" fill="transparent"/></g>`}
  const d=m.pts.map((p,j)=>(j?'L':'M')+p[0].toFixed(0)+' '+p[1].toFixed(0)).join('');const L=m.pts[m.pts.length-1],F=m.pts[0];
