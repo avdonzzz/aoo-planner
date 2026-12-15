@@ -158,3 +158,31 @@ details[open].panel summary::after{content:"Hide"}
 .movebar{position:sticky;bottom:0;z-index:20;margin-top:12px;padding:12px;border-radius:12px 12px 0 0;background:var(--panel);border:2px solid var(--ink);box-shadow:0 -6px 20px rgba(0,0,0,.25)}.movebar p{margin:0 0 8px;font-size:15px}.movebar div{display:flex;flex-wrap:wrap;gap:8px}.movebar button[data-mv]{border-left:6px solid var(--tc)}.team.drop{outline:3px solid var(--ink);outline-offset:2px}
 .danger{color:var(--red);border-color:var(--red)}.addp{width:100%;margin-top:8px;border-style:dashed;background:transparent}
 .lanetabs{display:none}@media (max-width:700px){.lanetabs{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:15;margin:0 -16px 4px;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line);scrollbar-width:none}.lanetabs button{flex:none;min-height:44px;padding:0 12px;border-top:4px solid var(--tc,var(--line))}.lanetabs button b{margin-left:4px}.lanetabs button[aria-selected=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}.team.ph-hide{display:none}}
+/* screens */
+body[data-v="me"] [data-view]:not([data-view~="me"]),body[data-v="map"] [data-view]:not([data-view~="map"]),body[data-v="lanes"] [data-view]:not([data-view~="lanes"]),body[data-v="edit"] [data-view]:not([data-view~="edit"]){display:none!important}
+.views{position:sticky;top:0;z-index:30;background:var(--panel);border-bottom:1px solid var(--line);padding-inline:max(4vw,16px)}
+.views-in{display:flex;gap:8px;padding:8px 0}
+.views button{flex:0 1 auto;font-weight:700}
+.views button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+@media (max-width:700px){.views{position:fixed;top:auto;bottom:0;left:0;right:0;border-top:1px solid var(--line);border-bottom:0;padding:0 8px;box-shadow:0 -4px 16px rgba(0,0,0,.18)}.views-in{gap:6px}.views button{flex:1 1 0;padding:0 4px;font-size:15px}body.page-plan{padding-bottom:76px}.movebar{bottom:72px}}
+/* my plan */
+.myplan .find{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}.myplan .find input{flex:1 1 220px;min-height:44px}
+.mine{border:1px solid var(--line);border-top:8px solid var(--tc,var(--line));border-radius:12px;background:var(--panel);padding:16px;max-width:720px}
+.mine .mh{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;margin-bottom:10px}.mine .mh .n{font-size:22px;font-weight:700}
+.mine .mh .lane{font-weight:700;padding:2px 10px;border-radius:8px;background:var(--tc,var(--chip));color:#fff}
+.mine dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0 0 12px}.mine dt{color:var(--mute);font-weight:600}.mine dd{margin:0;font-weight:600}
+.mine .marches{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+.mine .marches li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 10px;border-radius:8px;background:var(--chip);border:1px solid var(--line)}
+.mine .marches li b{display:inline-block;min-width:1.6em;text-align:center;border-radius:5px;background:var(--ink);color:var(--panel)}
+.mine .marches li em{font-style:normal;color:var(--mute);font-weight:600}.mine .marches li.e span{color:var(--mute)}
+/* teleport order */
+.tplist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;max-width:760px}
+.tplist li{display:grid;grid-template-columns:2.4em 1fr auto;gap:2px 10px;align-items:center;padding:8px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--tc,var(--line))}
+.tplist li>b{font-size:18px;text-align:center}.tplist li .n{font-weight:700}.tplist li .t{color:var(--mute);font-weight:600;font-size:14px}.tplist li .d{grid-column:2/4;font-size:14px}
+.tplist li.wave{display:block;background:transparent;border:0;padding:10px 0 2px}.tplist li.wave span{color:var(--mute)}
+.tplist li.me{box-shadow:0 0 0 3px var(--ink)}
+/* edit checks and map tools */
+.checks{margin:6px 0 0;padding-left:20px}.checks li{margin:4px 0}.checks li.ok{color:var(--mute);list-style:none;margin-left:-20px}
+.maptools{margin:8px 0}.maptools summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.phases{margin:8px 0}
+#editbar button,#editbar .btn{font-family:inherit;font-size:15px;font-weight:600}@media (max-width:700px){body:not([data-v="me"]) header.hero p,body:not([data-v="me"]) header.hero .stats{display:none}header.hero{padding-block:14px}header.hero h1{font-size:24px}header.hero .bar{margin-top:10px}}

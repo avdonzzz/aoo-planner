@@ -10,12 +10,12 @@ Last updated: 2026-12-15
 - Production: not deployed. Owner must make the repo public and turn on Pages from main /docs.
 
 ## In progress
-- Branch `lanes-live`: old team names open as lanes; cache-busting.
+- Branch `auto-routes`: new design (My plan / Map / Lanes / Edit screens, automatic moves by phase, teleport order, march arrows). Pull request open for owner review.
 
 ## Next, in order
-1. Owner review of the four-lanes pull request (orientation of Left/Right).
-2. Admin token needs Contents read/write on aoo-planner to publish (403 otherwise).
-3. Ideas from the strategy research not built yet: phase stepper, if-then retake buttons, teleport order per phase.
+1. Owner review of the new design on a phone.
+2. Admin overrides from the proposal: drag arrow ends, swap the defender, reorder teleports (new plan fields via cleanPlan and plan_model.clean_plan first).
+3. Admin token needs Contents read/write on aoo-planner to publish (403 otherwise).
 
 ## Waiting on the owner
 - Abbreviation meanings (SA/DA/SoL/SoW, GC) used in the template are still the earlier guess.
