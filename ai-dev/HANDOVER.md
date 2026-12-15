@@ -6,6 +6,7 @@ Newest first. Template: `handover-entry.md`.
 Objective: owner said the live site was "still not updated" after PR 5. Pages had deployed fine (build for 3a4df59 and 8fb74ea succeeded); the published plan still used Life/Desert/War/Sky, so the map drew no lanes until an admin pressed the switch, and phones may cache js for 10 min.
 Changed: docs cleanPlan maps the old team names to lanes on every load (members see lanes at once); Excel import maps them too (both copies); script and css URLs carry ?v=5 so phones fetch the new files.
 Tests: run_tests 60 passed; pages e2e 23 checks all passed (new: an old published plan opens as four lanes for members).
+Then owner corrected the lanes (15 Dec): a lane is the area of one of OUR buildings, not a route to the enemy. Iset: Left outer SA, Left inner SoW, Right inner DA, Right outer SoL. Seth: Left outer SoL, Left inner DA, Right inner SoW, Right outer SA (LANEB in planner.js). Map draws spawn-to-building band + zone with the lane badge under the building. Old team names map by the building they held for the plan's spawn (Iset: Sky to Left outer, War to Left inner, Desert to Right inner, Life to Right outer). Assets ?v=6.
 
 ## 2026-12-15 - Teams become 4 lanes
 Objective: owner: "the 4 teams are wrong, 4 lanes. Left side and right side, inner and outer lane" (all four team badges sat on our half).
