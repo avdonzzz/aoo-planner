@@ -32,7 +32,7 @@ def login():
     member_open = bool(get_setting("viewer_pw_hash"))
     if request.method == "POST":
         mode = request.form.get("mode")
-        password = request.form.get("password", "")[:200]
+        password = request.form.get("member_password" if mode == "member" else "password", "")[:200]
         ip_key = "ip:" + _ip()
         con = get_db()
         if locked_for(ip_key):

@@ -13,9 +13,9 @@
    <form method="post" action="{{ url_for('auth.login') }}" class="stack">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <input type="hidden" name="mode" value="member">
-    <input type="text" name="username" value="alliance member" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
+    <input type="text" name="member_label" value="alliance member" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
     <label for="mpw">Alliance password</label>
-    <input id="mpw" name="password" type="password" autocomplete="current-password" required {% if mode != 'admin' %}autofocus{% endif %}>
+    <input id="mpw" name="member_password" type="password" autocomplete="current-password" required {% if mode != 'admin' %}autofocus{% endif %}>
     <p class="note">Your admin shares this password in alliance chat.</p>
     <button class="pri">View the plan</button>
    </form>
