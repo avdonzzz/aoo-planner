@@ -107,10 +107,13 @@ function renderBoard(){
  const old=canEdit()&&S.players.some(p=>OLD4.includes(p.team));$('#lanefix').hidden=!old;
  const extra=[...new Set(S.players.map(p=>p.team).filter(t=>t&&!S.teams.includes(t)))];
  const teams=[...S.teams,...extra,''];
+ /* phone: one lane at a time, picked in the tab bar (hidden on wider screens by CSS) */
+ const shown=teams.filter(t=>t||S.players.some(p=>!p.team));if(tab!=='*'&&!shown.includes(tab))tab=shown[0]??'*';
+ $('#lanetabs').innerHTML=shown.map(t=>{const n=S.players.filter(p=>p.present&&(p.team||'')===t).length;return `<button role="tab" data-tab="${esc(t)}" data-tc="${tcol(t)}" aria-selected="${t===tab}">${t?esc(t):'No team'} <b>${n}</b></button>`}).join('')+`<button role="tab" data-tab="*" aria-selected="${tab==='*'}">All</button>`;
  $('#board').innerHTML=teams.map(t=>{const ps=S.players.filter(p=>(p.team||'')===t);if(t===''&&!ps.length&&!sel)return '';
   const pr=ps.filter(p=>p.present).length;const w=teamWarn(t);
-  return `<div class="team${sel?' tgt':''}" data-team="${esc(t)}" data-tc="${tcol(t)}"><h3>${t?(LANES.includes(t)?esc(t)+' lane':(combat().includes(t)?'Team ':'')+esc(t)):'No team yet'}<small>${pr}${ps.length!==pr?' of '+ps.length:''} players</small></h3>${w.map(x=>`<div class="warn">${esc(x)}</div>`).join('')}${ps.map(card).join('')||'<div class="empty">Nobody here yet</div>'}${canEdit()?`<button class="addp" data-add="${esc(t)}">Add player${t?' to '+esc(t)+(LANES.includes(t)?' lane':''):''}</button>`:''}</div>`}).join('');
- applyVars($('#board'));renderMove();$('#boardhint').textContent=sel?'Pick a lane in the bar at the bottom, or tap a lane box, to move '+(S.players.find(p=>p.id===sel)?.call||'them')+'.':canEdit()?'Tap a player to edit their role and marches. Press and hold a player to move or remove them (or drag them on a computer). Add player at the bottom of each lane.':'Tap a player to see their five marches.';
+  return `<div class="team${sel?' tgt':''}${tab!=='*'&&t!==tab?' ph-hide':''}" data-team="${esc(t)}" data-tc="${tcol(t)}"><h3>${t?(LANES.includes(t)?esc(t)+' lane':(combat().includes(t)?'Team ':'')+esc(t)):'No team yet'}<small>${pr}${ps.length!==pr?' of '+ps.length:''} players</small></h3>${w.map(x=>`<div class="warn">${esc(x)}</div>`).join('')}${ps.map(card).join('')||'<div class="empty">Nobody here yet</div>'}${canEdit()?`<button class="addp" data-add="${esc(t)}">Add player${t?' to '+esc(t)+(LANES.includes(t)?' lane':''):''}</button>`:''}</div>`}).join('');
+ applyVars($('#board'));applyVars($('#lanetabs'));renderMove();$('#boardhint').textContent=sel?'Pick a lane in the bar at the bottom, or tap a lane box, to move '+(S.players.find(p=>p.id===sel)?.call||'them')+'.':canEdit()?'Tap a player to edit their role and marches. Press and hold a player to move or remove them (or drag them on a computer). Add player at the bottom of each lane.':'Tap a player to see their five marches.';
 }
 function renderStats(){const pr=S.players.filter(p=>p.present);const tp=pr.reduce((a,p)=>a+(p.power||0),0);
  $('#stats').innerHTML=[[pr.length,pr.length>30?'joining (over 30)':'joining'],[S.players.length-pr.length,'absent'],[combat().length,'teams']].concat(tp?[[fmt(tp),'power joining']]:[]).map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
@@ -125,6 +128,8 @@ $('#dl-b').innerHTML=BUILD.map(x=>`<option value="${x}">`).join('');$('#dl-t').i
 
 function render(){renderStats();renderBoard();renderOrders();renderRoster();drawMap()}
 
+let tab=LANES[0];
+$('#lanetabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;renderBoard();$('#lanetabs').scrollIntoView({block:'start'})});
 /* move bar: after a press and hold, one button per lane */
 function renderMove(){const mb=$('#movebar');const p=sel&&S.players.find(x=>x.id===sel);mb.hidden=!p;if(!p)return;
  const ts=[...S.teams,''].filter(t=>t!==(p.team||''));
