@@ -10,6 +10,7 @@ Files: docs/js/planner.js, static/js/planner.js, docs/index.html, templates/plan
 Data and config: none (all derived from the existing plan). Dependencies: none.
 Tests: run_tests 60 passed; check_repo ok; pages e2e all passed (13 new checks: screens, Edit checks, teleport waves, phase arrows, defender, My plan, remembered player). Flask copy rendered as admin at 1366 and 390 px, no script errors. Linux only.
 Not verified: Windows; real phones; march words other than the template's (SA/DA/SoW/SoL/Ark/Obelisk/Outpost/enemy/join rally X).
+Review: reviewer agent, ready after fixes; fixed: crash for a non-lane team named "outer", guard for a missing first target, plain-object lane lookup, stale comment. Accepted: Outpost and no-team players get teleport slots and "go to the Ark" (owner to confirm); "garrison" matched loosely as before.
 Open: admin overrides (drag arrow ends, swap defender, reorder teleports) need new plan fields; wave 1 make-up and phase 1 targets are the proposal's guess.
 Rollback: revert the pull request.
 

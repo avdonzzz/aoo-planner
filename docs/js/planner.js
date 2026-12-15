@@ -318,7 +318,7 @@ function setView(v){if(v==='edit'&&!canEdit())v='lanes';document.body.dataset.v=
  $('#views').querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));if(v==='map')drawMap();scrollTo(0,0)}
 $('#views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setView(b.dataset.v)});
 /* where a lane's people go: its building for our spawn */
-function laneHome(t){const our=S.spawn==='seth'?'s':'i';const k=LANEB[S.spawn==='seth'?'seth':'iset'][t];return k?{k,label:bLabel(k)}:null}
+function laneHome(t){const our=S.spawn==='seth'?'s':'i';const k=LANES.includes(t)?LANEB[S.spawn==='seth'?'seth':'iset'][t]:null;return k?{k,label:bLabel(k)}:null}
 /* teleport order: wave 1 = 8 slots when the first obelisk falls (rally leaders, then garrison leads, lane by lane), then 2 every 5 minutes (owner, 15 Dec 2026) */
 function tpOrder(){const pr=S.players.filter(p=>p.present&&p.team!=='Substitute');const lanes=LANES.filter(t=>S.teams.includes(t));const used=new Set(),out=[];
  const take=p=>{if(p&&!used.has(p.id)){used.add(p.id);out.push(p)}};
@@ -332,7 +332,7 @@ function renderTp(){const L=tpOrder();let last=0;
   return head+`<li class="${x.p.id===meId?'me':''}" data-tc="${tcol(x.p.team)}"><b>${x.slot}</b><span class="n">${esc(x.p.call||x.p.name)}</span><span class="t">${esc(x.p.team||'No team')}</span><span class="d">to ${esc(tpWhere(x.p))}</span></li>`}).join(''):'<li class="empty">Nobody is joining yet.</li>';applyVars($('#tplist'))}
 function renderMy(){const box=$('#mycard');const p=meId&&S.players.find(x=>x.id===meId);
  if(!p){box.innerHTML='<p class="note">Type your name above and press This is me. This phone remembers it.</p>';return}
- const h=laneHome(p.team);const tp=tpOrder().find(x=>x.p.id===p.id);const def=/outer/i.test(p.team||'')&&defender(p.team)===p;const our=S.spawn==='seth'?'s':'i';
+ const h=laneHome(p.team);const tp=tpOrder().find(x=>x.p.id===p.id);const def=!!h&&/outer/i.test(p.team)&&defender(p.team)===p;const our=S.spawn==='seth'?'s':'i';
  const place=m=>{const t=marchTarget(m,p,our,0);if(!t)return '';const k=t[2];return k==='ark'?'Ark of Osiris':k==='obel'?'Obelisk':k==='post'?'Outpost':(t[3]===our&&CODE[k]?bLabel(k):'enemy '+NAME[k])};
  box.innerHTML=`<div class="mine" data-tc="${tcol(p.team)}"><div class="mh"><span class="n">${esc(p.name)}</span><span class="lane">${p.team?esc(p.team)+(LANES.includes(p.team)?' lane':''):'No team yet'}</span></div>
   <dl><dt>Your building</dt><dd>${h?esc(h.label):'None'}</dd><dt>Role</dt><dd>${esc(roleOf(p)||'Not set yet')}</dd>
@@ -348,14 +348,14 @@ function renderChecks(){if(!canEdit())return;const c=[];
  const nm=S.players.filter(p=>p.present&&!p.marches.some(Boolean)).length;if(nm)c.push(`${nm} joining player${nm>1?'s have':' has'} no marches set`);
  $('#checks').innerHTML=c.length?c.map(x=>`<li>${x}</li>`).join(''):'<li class="ok">Every lane has a rally leader and a garrison lead.</li>'}
 /* ---------- automatic moves ---------- */
-/* by phase: 1 each lane takes the obelisk or outpost nearest its building, 2 the lane's building, 3 inner lanes push the Ark, outer lanes hold */
+/* by phase: 1 each lane takes the obelisk or outpost nearest its building, 2 the lane's building, 3 every lane goes to the Ark, outer lanes leave one defender */
 let phase=0,focusId=null;
 const ourB=(k,our)=>BLD.find(q=>q[2]===k&&q[3]===our);
 const near=(x,y,f)=>BLD.filter(f).sort((a,b)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y))[0];
 const P1=new Map();
 function laneSteps(t,our){const sp=our==='s'?'seth':'iset';const home=RINGS.find(q=>q[5]===our);const b=ourB(LANEB[sp][t],our);if(!b)return null;
  if(!P1.has(our+t)){/* outer lanes pick first; no two lanes share a first target */const taken=[];['Left outer','Right outer','Left inner','Right inner'].forEach(l=>{const lb=ourB(LANEB[sp][l],our);if(!lb)return;const f=near(lb[0],lb[1],q=>(q[2]==='obel'||(q[2]==='post'&&q[3]===our))&&!taken.includes(q));taken.push(f);P1.set(our+l,f)})}
- const first=P1.get(our+t);
+ const first=P1.get(our+t);if(!first)return null;
  const ark=BLD.find(q=>q[2]==='ark');
  return [[home[0],home[1]],[first[0],first[1]],[b[0],b[1]],[ark[0],ark[1]]]}
 /* phase 3: outer lanes leave one player to defend their building (owner, 15 Dec 2026): the garrison lead, else the lowest power */
@@ -373,7 +373,7 @@ function phaseSvg(our){let o='';LANES.filter(t=>S.teams.includes(t)).forEach(t=>
 const KW=[[/\bark\b/i,'ark'],[/\bsa\b|sky/i,'sky'],[/\bda\b|desert/i,'desert'],[/\bsow\b|shrine of war|\bwar\b/i,'war'],[/\bsol\b|shrine of life|\blife\b/i,'life'],[/obel/i,'obel'],[/outpost/i,'post']];
 function marchTarget(txt,p,our,depth){if(!txt)return null;const sp=our==='s'?'seth':'iset';
  const j=txt.match(/join\s+(?:rally\s+)?([^\s(]+)/i);if(j&&depth<2){const q=S.players.find(x=>x!==p&&(x.call||'').toLowerCase()===j[1].toLowerCase()||x!==p&&x.name.toLowerCase().includes(j[1].toLowerCase()));if(q){const t=marchTarget(q.marches.find(Boolean)||q.building,q,our,depth+1)||marchTarget(q.building,q,our,depth+1);if(t)return t}}
- const enemy=/enemy/i.test(txt);const side=enemy?(our==='i'?'s':'i'):our;const lb=LANEB[sp][p.team]?ourB(LANEB[sp][p.team],our):null;const ref=lb||RINGS.find(q=>q[5]===our);
+ const enemy=/enemy/i.test(txt);const side=enemy?(our==='i'?'s':'i'):our;const lb=LANES.includes(p.team)?ourB(LANEB[sp][p.team],our):null;const ref=lb||RINGS.find(q=>q[5]===our);
  for(const [re,k] of KW){if(!re.test(txt))continue;if(k==='ark')return BLD.find(q=>q[2]==='ark');
   if(k==='obel')return near(ref[0],ref[1],q=>q[2]==='obel'&&(!enemy||Math.hypot(q[0]-ref[0],q[1]-ref[1])>400));
   if(k==='post')return near(ref[0],ref[1],q=>q[2]==='post'&&q[3]===side);
