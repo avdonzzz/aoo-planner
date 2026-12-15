@@ -108,7 +108,8 @@ jobs:
       - name: Screenshots at desktop and phone width
         if: steps.ui.outputs.changed == 'yes'
         env:
-          SHOT_PASSWORD: ${{ secrets.SHOT_PASSWORD }}
+          # demo admin of tools/demo_server.py on a throwaway data folder; a repository secret overrides it
+          SHOT_PASSWORD: ${{ secrets.SHOT_PASSWORD || 'Demo-shots-2026' }}
         run: python tools/screenshots.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.ui.outputs.changed == 'yes'

@@ -1,5 +1,5 @@
 {
-  "start": "python run.py",
+  "start": "python tools/demo_server.py",
   "cwd": ".",
   "url": "http://127.0.0.1:5010",
   "env": {"APP_DATA_DIR": "{tmp}", "APP_HTTPS": "0", "APP_PORT": "5010"},
