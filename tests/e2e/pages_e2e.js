@@ -1,0 +1,67 @@
+/* Browser test of the GitHub Pages version (docs/) against a fake GitHub API.
+   Run: python -m http.server 5088 --bind 127.0.0.1 --directory docs   then   node tests/e2e/pages_e2e.js
+   Needs Node with Playwright; CHROME=/path/to/chrome to use an installed Chrome. Exits 1 on any failed check. */
+let pw;try{pw=require('playwright')}catch(e){pw=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright')}
+const { chromium } = pw;
+const path=require('path');const FIX=path.join(__dirname,'..','fixtures','AOO_Team_Planner.xlsx');
+let failed=0;const check=(ok,what)=>{console.log((ok?'ok    ':'FAIL  ')+what);if(!ok)failed++};
+const fs=require('fs');
+(async()=>{
+ const b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME,args:['--no-sandbox']}:{});
+ const errs=[];let remote={content:null,sha:null,n:0};
+ async function ctx(w,h,token){const c=await b.newContext({viewport:{width:w,height:h}});
+  // fake GitHub API + serve published file from the fake repo
+  await c.route('https://api.github.com/**',async route=>{const req=route.request();const auth=req.headers()['authorization']||'';
+   if(auth!=='Bearer good-token')return route.fulfill({status:401,body:'{"message":"Bad credentials"}'});
+   const u=new URL(req.url());
+   if(u.pathname==='/repos/avdonzzz/aoo-planner')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({permissions:{push:true}})});
+   if(req.method()==='GET'){if(!remote.content)return route.fulfill({status:404,body:'{}'});return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({sha:remote.sha,content:remote.content})})}
+   if(req.method()==='PUT'){const body=JSON.parse(req.postData());if((body.sha||null)!==remote.sha)return route.fulfill({status:409,body:'{"message":"sha mismatch"}'});
+    remote.n++;remote.content=body.content;remote.sha='sha'+remote.n;return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({content:{sha:remote.sha}})})}
+   route.fulfill({status:500})});
+  await c.route('http://127.0.0.1:5088/plan.enc.json*',async route=>{if(!remote.content)return route.fulfill({status:404,body:''});route.fulfill({status:200,contentType:'application/json',body:Buffer.from(remote.content,'base64').toString()})});
+  const p=await c.newPage();p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});p.on('pageerror',e=>errs.push('PAGEERR '+e.message));return p}
+ const B='http://127.0.0.1:5088/';
+ // member before any plan
+ let m=await ctx(390,844);await m.goto(B);await m.waitForSelector('#lock:not([hidden])');
+ await m.fill('#mpin','482917');await m.click('#memberGo');await m.waitForTimeout(500);check((await m.textContent('#lockMsg')).includes('No plan has been published'),'member sees: no plan yet');
+ // admin first publish
+ let a=await ctx(1366,1500);await a.goto(B);await a.waitForSelector('#lock:not([hidden])');
+ await a.click('#adminBox summary');await a.fill('#apin','111111');await a.fill('#atok','good-token');await a.click('#adminGo');await a.waitForTimeout(800);
+ check((await a.textContent('#lockMsg')).includes('easy pattern'),'weak first PIN refused');
+ await a.fill('#apin','482917');await a.click('#adminGo');await a.waitForSelector('#board .card');await a.waitForTimeout(500);
+ check((await a.textContent('#saveState')).includes('Not published'),'admin opens with example plan, not published');
+ await a.setInputFiles('#file',FIX);await a.waitForSelector('#dlg[open]');
+ check((await a.textContent('#dlgInfo')).includes('3 orders'),'Excel template read in the browser with 3 orders');
+ await a.click('#doImp');await a.waitForTimeout(300);
+ await a.$eval('.mapwrap',e=>e.scrollIntoView({block:'center'}));
+ await a.click('[data-tool=rally]');const box=await (await a.$('#aoomap')).boundingBox();await a.mouse.click(box.x+box.width*0.45,box.y+box.height*0.4);
+ await a.click('#publish');await a.waitForTimeout(3000);check(remote.sha==='sha1'&&(await a.textContent('#saveState')).startsWith('Published'),'first publish');
+ const fileTxt=Buffer.from(remote.content,'base64').toString();check(!fileTxt.includes('Keeche')&&JSON.parse(fileTxt).data.length>100,'published file is encrypted');
+ await a.screenshot({path:(process.env.SHOTS||'/tmp')+'/pages-admin.png'});
+ // member unlock
+ await m.fill('#mpin','000001');await m.click('#memberGo');await m.waitForTimeout(1500);check((await m.textContent('#lockMsg')).includes('not right'),'wrong PIN refused');
+ await m.fill('#mpin','482917');await m.click('#memberGo');await m.waitForSelector('#board .card',{timeout:15000});await m.waitForTimeout(500);
+ check(await m.$$eval('#aoomap .hit',x=>x.length)===1,'member sees the rally flag');check(await m.$$eval('.admin-only',x=>x.filter(e=>e.offsetParent!==null).length)===0,'member sees no admin controls');check(await m.evaluate(()=>document.documentElement.scrollWidth)<=390,'no sideways scroll at 390 px');
+ await m.fill('#me','DeityMo');await m.click('#meGo');await m.waitForSelector('#pd[open]');check((await m.textContent('#pdBody .marchview div')).includes('Join Keeche SA rally'),'member card shows March 1');
+ await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/pages-member-card.png'});await m.click('#pdClose');
+ await m.screenshot({path:(process.env.SHOTS||'/tmp')+'/pages-member.png',fullPage:false});
+ // conflict: second admin publishes, first edits and publishes
+ let a2=await ctx(1366,1500);await a2.goto(B);await a2.waitForSelector('#lock:not([hidden])');await a2.click('#adminBox summary');await a2.fill('#apin','482917');await a2.fill('#atok','good-token');await a2.click('#adminGo');await a2.waitForSelector('#board .card');
+ await a2.click('#addobj');await a2.click('#publish');await a2.waitForTimeout(2500);check(remote.sha==='sha2','second admin publishes');
+ await a.click('#allin');await a.click('#publish');await a.waitForTimeout(2500);check(await a.$eval('#conflict',d=>d.open),'stale publish shows the conflict choice');
+ await a.click('#cfKeep');await a.waitForTimeout(2500);check(remote.sha==='sha3','keep mine publishes over the newer plan');
+ // change pin
+ await a.click('#chpin');await a.fill('#np1','730264');await a.fill('#np2','730264');await a.click('#pinSave');await a.waitForTimeout(3000);check((await a.textContent('#saveState')).includes('PIN changed'),'PIN changed and published');
+ await m.reload();await m.waitForTimeout(3000);check(await m.$eval('#lock',e=>!e.hidden)&&(await m.textContent('#lockMsg')).includes('PIN has changed'),'member with old PIN is sent back with a message');
+ // bad token
+ let a3=await ctx(1366,900);await a3.goto(B);await a3.waitForSelector('#lock:not([hidden])');await a3.click('#adminBox summary');await a3.fill('#apin','730264');await a3.fill('#atok','bad');await a3.click('#adminGo');await a3.waitForTimeout(800);check((await a3.textContent('#lockMsg')).includes('not valid'),'bad token refused');
+ await a3.screenshot({path:(process.env.SHOTS||'/tmp')+'/pages-lock.png'});
+ // Change PIN refused while there are unpublished changes
+ await a.click('#allin');await a.click('#chpin');await a.fill('#np1','590417');await a.fill('#np2','590417');await a.click('#pinSave');await a.waitForTimeout(500);
+ check((await a.textContent('#pinMsg')).includes('Publish or undo'),'Change PIN refused with unpublished changes');
+ // damaged Excel file
+ await a.click('#pinCancel');await a.setInputFiles('#file',{name:'bad.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('PK\x05\x06'+'\0'.repeat(30))});await a.waitForTimeout(500);
+ check(/damaged|not an Excel/.test(await a.textContent('#saveState')),'damaged Excel file refused with a message');
+ const real=errs.filter(e=>!/status of (404|409|401)/.test(e));check(real.length===0,'no script errors '+JSON.stringify(real));
+ await b.close();console.log(failed?failed+' failed':'all passed');process.exit(failed?1:0)})();

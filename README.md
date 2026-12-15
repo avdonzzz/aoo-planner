@@ -7,7 +7,12 @@ The alliance's plan for Ark of Osiris in Rise of Kingdoms: teams, roles, five ma
 
 Every save is a new version (the last 100 are kept and can be restored). Sign-ins, failed sign-ins, saves, uploads and account changes are in Activity.
 
-## Install
+## Two ways to run it
+
+- **GitHub Pages, free** (`docs/`): no server. The plan is an encrypted file in this repository, opened with a 6-digit alliance PIN. See [GITHUB-PAGES.md](GITHUB-PAGES.md).
+- **Flask server** (`app/`): real sign-in with server-side lockout, for a host with a disk. Install steps below.
+
+## Install (Flask server)
 
 Python 3.12. From this folder:
 
