@@ -109,8 +109,8 @@ function renderBoard(){
  const teams=[...S.teams,...extra,''];
  $('#board').innerHTML=teams.map(t=>{const ps=S.players.filter(p=>(p.team||'')===t);if(t===''&&!ps.length&&!sel)return '';
   const pr=ps.filter(p=>p.present).length;const w=teamWarn(t);
-  return `<div class="team${sel?' tgt':''}" data-team="${esc(t)}" data-tc="${tcol(t)}"><h3>${t?(LANES.includes(t)?esc(t)+' lane':(combat().includes(t)?'Team ':'')+esc(t)):'No team yet'}<small>${pr}${ps.length!==pr?' of '+ps.length:''} players</small></h3>${w.map(x=>`<div class="warn">${esc(x)}</div>`).join('')}${ps.map(card).join('')||'<div class="empty">Nobody here yet</div>'}</div>`}).join('');
- applyVars($('#board'));renderMove();$('#boardhint').textContent=sel?'Pick a lane in the bar at the bottom, or tap a lane box, to move '+(S.players.find(p=>p.id===sel)?.call||'them')+'.':canEdit()?'Tap a player to edit their role and marches. Press and hold a player, or drag them on a computer, to move them to another lane.':'Tap a player to see their five marches.';
+  return `<div class="team${sel?' tgt':''}" data-team="${esc(t)}" data-tc="${tcol(t)}"><h3>${t?(LANES.includes(t)?esc(t)+' lane':(combat().includes(t)?'Team ':'')+esc(t)):'No team yet'}<small>${pr}${ps.length!==pr?' of '+ps.length:''} players</small></h3>${w.map(x=>`<div class="warn">${esc(x)}</div>`).join('')}${ps.map(card).join('')||'<div class="empty">Nobody here yet</div>'}${canEdit()?`<button class="addp" data-add="${esc(t)}">Add player${t?' to '+esc(t)+(LANES.includes(t)?' lane':''):''}</button>`:''}</div>`}).join('');
+ applyVars($('#board'));renderMove();$('#boardhint').textContent=sel?'Pick a lane in the bar at the bottom, or tap a lane box, to move '+(S.players.find(p=>p.id===sel)?.call||'them')+'.':canEdit()?'Tap a player to edit their role and marches. Press and hold a player to move or remove them (or drag them on a computer). Add player at the bottom of each lane.':'Tap a player to see their five marches.';
 }
 function renderStats(){const pr=S.players.filter(p=>p.present);const tp=pr.reduce((a,p)=>a+(p.power||0),0);
  $('#stats').innerHTML=[[pr.length,pr.length>30?'joining (over 30)':'joining'],[S.players.length-pr.length,'absent'],[combat().length,'teams']].concat(tp?[[fmt(tp),'power joining']]:[]).map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
@@ -128,10 +128,11 @@ function render(){renderStats();renderBoard();renderOrders();renderRoster();draw
 /* move bar: after a press and hold, one button per lane */
 function renderMove(){const mb=$('#movebar');const p=sel&&S.players.find(x=>x.id===sel);mb.hidden=!p;if(!p)return;
  const ts=[...S.teams,''].filter(t=>t!==(p.team||''));
- mb.innerHTML=`<p>Move <b>${esc(p.call||p.name)}</b> to:</p><div>${ts.map(t=>`<button data-mv="${esc(t)}" data-tc="${tcol(t)}">${t?esc(t)+(LANES.includes(t)?' lane':''):'No team'}</button>`).join('')}<button data-mv-cancel="1">Cancel</button></div>`;applyVars(mb);
+ mb.innerHTML=`<p>Move <b>${esc(p.call||p.name)}</b> to:</p><div>${ts.map(t=>`<button data-mv="${esc(t)}" data-tc="${tcol(t)}">${t?esc(t)+(LANES.includes(t)?' lane':''):'No team'}</button>`).join('')}<button data-mv-cancel="1">Cancel</button><button class="danger" data-mv-del="1">Remove player</button></div>`;applyVars(mb);
  const first=mb.querySelector('button');if(first)first.focus({preventScroll:true})}
 $('#movebar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!sel)return;
- if(b.dataset.mvCancel){sel=null;render();return}const id=sel,t=b.dataset.mv;sel=null;edit(()=>{S.players.find(x=>x.id===id).team=t});
+ if(b.dataset.mvCancel){sel=null;render();return}
+ if(b.dataset.mvDel){const id=sel,nm=S.players.find(x=>x.id===id)?.name||'Player';sel=null;edit(()=>{S.players=S.players.filter(x=>x.id!==id)});$('#saveState').textContent=nm+' removed. Press Undo to bring them back, or Publish when ready.';return}const id=sel,t=b.dataset.mv;sel=null;edit(()=>{S.players.find(x=>x.id===id).team=t});
  $('#saveState').textContent='Moved to '+(t?t+(LANES.includes(t)?' lane':''):'no team')+'. Press Publish when the plan is ready.'});
 /* drag and drop with a mouse */
 let dragId=null;
@@ -143,7 +144,9 @@ $('#board').addEventListener('dragend',()=>{dragId=null;$('#board').querySelecto
 let held=false,pressT=null;
 $('#board').addEventListener('pointerdown',e=>{const c=e.target.closest('.card');held=false;if(!c||!canEdit())return;pressT=setTimeout(()=>{sel=c.dataset.id;held=true;render()},550)});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>$('#board').addEventListener(ev,()=>clearTimeout(pressT)));
-$('#board').addEventListener('click',e=>{if(held){held=false;return}const c=e.target.closest('.card');
+$('#board').addEventListener('click',e=>{if(held){held=false;return}
+ const ad=e.target.closest('[data-add]');if(ad&&canEdit()){sel=null;const np=P('New player','',ad.dataset.add,'','','');newId=np.id;edit(()=>S.players.push(np));openPlayer(np.id);$('#f-name').select();return}
+const c=e.target.closest('.card');
  if(sel){const t=e.target.closest('.team');if(c&&c.dataset.id===sel){sel=null;render();return}
   if(t){const id=sel;sel=null;edit(()=>{S.players.find(x=>x.id===id).team=t.dataset.team});return}}
  if(c)openPlayer(c.dataset.id)});
@@ -161,8 +164,10 @@ function openPlayer(id){const p=S.players.find(x=>x.id===id);if(!p)return;pdId=i
  }
  $('#pd').showModal()}
 $('#pdClose').onclick=()=>$('#pd').close();
-$('#pdSave').onclick=()=>{const id=pdId;edit(()=>{const p=S.players.find(x=>x.id===id);['name','call','team','building','troop','job','note'].forEach(k=>p[k]=$('#f-'+k).value.trim());p.power=num($('#f-power').value);p.present=$('#f-present').value==='1';p.marches=[0,1,2,3,4].map(i=>$('#f-m'+i).value.trim())});$('#pd').close()};
-$('#pdDel').onclick=()=>{const id=pdId;edit(()=>{S.players=S.players.filter(x=>x.id!==id)});$('#pd').close()};
+/* a player added from a lane box and closed without saving is taken away again */
+let newId=null;$('#pd').addEventListener('close',()=>{if(newId){const id=newId;newId=null;S.players=S.players.filter(x=>x.id!==id);if(hist.length)hist.pop();$('#undo').disabled=!hist.length;changed();render()}});
+$('#pdSave').onclick=()=>{const id=pdId;newId=null;edit(()=>{const p=S.players.find(x=>x.id===id);['name','call','team','building','troop','job','note'].forEach(k=>p[k]=$('#f-'+k).value.trim());p.power=num($('#f-power').value);p.present=$('#f-present').value==='1';p.marches=[0,1,2,3,4].map(i=>$('#f-m'+i).value.trim())});$('#pd').close()};
+$('#pdDel').onclick=()=>{const id=pdId;newId=null;edit(()=>{S.players=S.players.filter(x=>x.id!==id)});$('#pd').close()};
 
 /* find me: a member types their name and gets their card; the name is remembered on this device */
 function findMe(open){const v=$('#me').value.trim().toLowerCase();if(!v){meId=null;try{localStorage.removeItem(MEKEY)}catch(e){}render();return}

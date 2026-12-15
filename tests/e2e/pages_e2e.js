@@ -44,7 +44,15 @@ const fs=require('fs');
   await a.click('#movebar button[data-mv="Left inner"]');await a.waitForTimeout(200);
   check(await inLane('Left inner','Keeche')&&!(await a.isVisible('#movebar')),'move bar moves Keeche to the Left inner lane');
   await a.dragAndDrop('#board .card:has-text("Keeche")','#board .team[data-team="Right outer"] h3');await a.waitForTimeout(200);
-  check(await inLane('Right outer','Keeche'),'drag and drop moves Keeche back to Right outer');}
+  check(await inLane('Right outer','Keeche'),'drag and drop moves Keeche back to Right outer');
+  await a.click('#board [data-add="Left outer"]');await a.waitForSelector('#pd[open]');await a.fill('#f-name','Newbie');await a.click('#pdSave');await a.waitForTimeout(200);
+  check(await inLane('Left outer','Newbie'),'Add player in a lane box puts the new player in that lane');
+  const n0=await a.$$eval('#board .card',e=>e.length);await a.click('#board [data-add="Right inner"]');await a.waitForSelector('#pd[open]');await a.click('#pdClose');await a.waitForTimeout(200);
+  check(await a.$$eval('#board .card',e=>e.length)===n0,'closing a new player without saving adds nobody');
+  const nc=await a.$('#board .card:has-text("Newbie")');await nc.scrollIntoViewIfNeeded();const nb=await nc.boundingBox();
+  await a.mouse.move(nb.x+20,nb.y+15);await a.mouse.down();await a.waitForTimeout(800);await a.mouse.up();await a.waitForTimeout(200);
+  await a.click('#movebar [data-mv-del]');await a.waitForTimeout(200);
+  check(!(await a.$('#board .card:has-text("Newbie")')),'Remove player in the move bar removes the card');}
  await a.$eval('.mapwrap',e=>e.scrollIntoView({block:'center'}));
  await a.click('[data-tool=rally]');const box=await (await a.$('#aoomap')).boundingBox();await a.mouse.click(box.x+box.width*0.45,box.y+box.height*0.4);
  await a.click('#publish');await a.waitForTimeout(3000);check(remote.sha==='sha1'&&(await a.textContent('#saveState')).startsWith('Published'),'first publish');
