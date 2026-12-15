@@ -11,6 +11,7 @@ from .db import get_db, get_setting, now_iso
 
 ADMIN = "admin"
 VIEWER = "viewer"
+PASSIVE_ENDPOINTS = {"planner.plan_version", "static"}
 
 
 # ------------------------------------------------------------------ audit
@@ -59,7 +60,8 @@ def load_identity():
         return
     now = time.time()
     idle = current_app.config["ADMIN_IDLE_MINUTES" if role == ADMIN else "VIEWER_IDLE_MINUTES"] * 60
-    if now - session.get("seen", 0) > idle:
+    max_age = current_app.config["ADMIN_MAX_HOURS" if role == ADMIN else "VIEWER_MAX_HOURS"] * 3600
+    if now - session.get("seen", 0) > idle or now - session.get("born", 0) > max_age:
         session.clear()
         g.expired = True
         return
@@ -77,14 +79,15 @@ def load_identity():
     else:
         session.clear()
         return
-    session["seen"] = now
+    if request.endpoint not in PASSIVE_ENDPOINTS:      # the page's 30-second check is not activity
+        session["seen"] = now
 
 
 def start_session(role, admin_row=None):
     session.clear()      # a new session on sign-in, so a session id or token set before cannot be reused
     session.permanent = True
     session["role"] = role
-    session["seen"] = time.time()
+    session["seen"] = session["born"] = time.time()
     session["_csrf"] = secrets.token_urlsafe(32)
     if role == ADMIN:
         session["uid"] = admin_row["id"]
@@ -138,7 +141,7 @@ def locked_for(key):
     return 0
 
 
-def record_failure(key):
+def record_failure(key, limit=None):
     con = get_db()
     now = time.time()
     window = _cfg("LOCK_WINDOW_MINUTES") * 60
@@ -147,7 +150,7 @@ def record_failure(key):
         count, first = 1, now
     else:
         count, first = row["count"] + 1, row["first_at"]
-    locked = now + _cfg("LOCK_MINUTES") * 60 if count >= _cfg("LOCK_AFTER_FAILURES") else None
+    locked = now + _cfg("LOCK_MINUTES") * 60 if count >= (limit or _cfg("LOCK_AFTER_FAILURES")) else None
     con.execute("INSERT INTO login_failure (key, count, first_at, locked_until) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT(key) DO UPDATE SET count = excluded.count, first_at = excluded.first_at, "
                 "locked_until = excluded.locked_until", (key, count, first, locked))

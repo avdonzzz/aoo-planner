@@ -55,6 +55,10 @@ def create_app(overrides=None):
         PERMANENT_SESSION_LIFETIME=timedelta(days=7),
         ADMIN_IDLE_MINUTES=120,
         VIEWER_IDLE_MINUTES=720,
+        ADMIN_MAX_HOURS=12,              # a session ends after this long even if it is in use
+        VIEWER_MAX_HOURS=7 * 24,
+        MEMBER_GLOBAL_FAILURES=60,       # wrong member passwords from all addresses within the window
+        PWCHANGE_FAILURES=5,
         PASSWORD_MIN_LENGTH=10,
         LOCK_AFTER_FAILURES=5,
         LOCK_WINDOW_MINUTES=15,

@@ -93,3 +93,36 @@ def test_restore_rejects_garbage(admin):
                    content_type="multipart/form-data", follow_redirects=True)
     assert b"not a plan backup" in r.data
     assert admin.get("/api/plan").get_json()["version"] == 0
+
+
+def test_save_returns_the_cleaned_plan(admin):
+    p = copy.deepcopy(SAMPLE_PLAN)
+    p["players"][0]["marches"][0] = "x" * 300
+    r = put(admin, p, 0)
+    assert len(r.get_json()["plan"]["players"][0]["marches"][0]) == 120
+
+
+def test_boolean_base_version_is_not_a_number(admin):
+    assert put(admin, SAMPLE_PLAN, False).status_code == 409
+
+
+def test_two_saves_at_once_give_one_win_and_one_conflict(app):
+    """Two admins save on the same version at the same moment: one wins, the other gets 409, never 500."""
+    import threading
+    from conftest import login_admin, page_csrf
+    clients = []
+    for _ in range(2):
+        c = app.test_client()
+        login_admin(c)
+        c.csrf = page_csrf(c)
+        clients.append(c)
+    codes = []
+    barrier = threading.Barrier(2)
+
+    def go(c):
+        barrier.wait()
+        codes.append(put(c, SAMPLE_PLAN, 0).status_code)
+    ts = [threading.Thread(target=go, args=(c,)) for c in clients]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert sorted(codes) == [200, 409]

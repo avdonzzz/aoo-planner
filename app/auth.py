@@ -42,6 +42,13 @@ def login():
             return render_template("login.html", member_open=member_open, mode=mode), 429
 
         if mode == "member":
+            if locked_for("member:all"):
+                g.who = "member"
+                audit("login_blocked", "member sign-in paused after many wrong passwords")
+                con.commit()
+                flash("Member sign-in is paused after many wrong passwords. Try again later, or ask your admin.",
+                      "error")
+                return render_template("login.html", member_open=member_open, mode=mode), 429
             stored = get_setting("viewer_pw_hash")
             if stored and check_password_hash(stored, password):
                 clear_failures(ip_key)
@@ -51,6 +58,8 @@ def login():
                 con.commit()
                 return redirect(url_for("planner.home"))
             record_failure(ip_key)
+            if record_failure("member:all", current_app.config["MEMBER_GLOBAL_FAILURES"]):
+                audit("member_signin_paused", "too many wrong member passwords from all addresses")
             g.who = "member"
             audit("login_failed", "member")
             con.commit()
@@ -111,8 +120,14 @@ def change_password():
         current = request.form.get("current", "")
         new = request.form.get("new", "")
         confirm = request.form.get("confirm", "")
-        if not check_password_hash(row["pw_hash"], current):
+        pw_key = f"pwchange:{row['id']}"
+        if locked_for(pw_key):
+            errors.append(_locked_message(locked_for(pw_key)))
+        elif not check_password_hash(row["pw_hash"], current):
             errors.append("Your current password is not right.")
+            record_failure(pw_key, current_app.config["PWCHANGE_FAILURES"])
+            audit("password_change_failed", "wrong current password")
+            get_db().commit()
         elif new != confirm:
             errors.append("The two new passwords do not match.")
         elif new == current:
@@ -123,6 +138,7 @@ def change_password():
                 errors.append("The new password needs " + ", ".join(problems) + ".")
         if not errors:
             con = get_db()
+            clear_failures(pw_key)
             con.execute("UPDATE admin SET pw_hash = ?, must_change = 0 WHERE id = ?",
                         (generate_password_hash(new), row["id"]))
             audit("password_changed", "own password")

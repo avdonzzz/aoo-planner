@@ -42,19 +42,30 @@ async function api(method,url,body,isForm){
  const r=await fetch(url,opt);let data={};try{data=await r.json()}catch(e){}
  if(r.status===401){location.href='/login';throw new Error('signed out')}
  return {ok:r.ok,status:r.status,data}}
-function changed(){if(!canEdit())return;dirty=true;$('#saveState').textContent='Saving…';clearTimeout(saveT);saveT=setTimeout(push,700)}
-async function push(){if(saving){clearTimeout(saveT);saveT=setTimeout(push,400);return}
- saving=true;const sent=JSON.stringify(S);
+let conflict=false,retryMs=0;
+function changed(){if(!canEdit())return;dirty=true;if(conflict)return;$('#saveState').textContent='Saving…';clearTimeout(saveT);saveT=setTimeout(push,700)}
+/* one save at a time; a failed save is retried; a newer plan from another admin never silently replaces your edits */
+async function push(force){saveT=null;if(saving){saveT=setTimeout(push,400);return}
+ if(conflict&&!force)return;
+ saving=true;const sent=JSON.stringify(S);let retry=false;
  try{const r=await api('PUT','/api/plan',{base_version:version,plan:JSON.parse(sent)});
-  if(r.ok){version=r.data.version;published=true;if(JSON.stringify(S)===sent)dirty=false;$('#saveState').textContent='Saved for everyone';$('#publish').hidden=true}
-  else if(r.status===409){dirty=false;$('#conflict').showModal()}
-  else $('#saveState').textContent='Not saved: '+(r.data.error||('error '+r.status))}
- catch(e){$('#saveState').textContent='Not saved: no connection to the server. Your change is still on this screen; try again.'}
- finally{saving=false;if(dirty&&!saveT)push()}}
+  if(r.ok){version=r.data.version;published=true;retryMs=0;
+   if(JSON.stringify(S)===sent){dirty=false;if(r.data.plan&&JSON.stringify(r.data.plan)!==sent){S=r.data.plan;render()}}
+   $('#saveState').textContent=dirty?'Saving…':'Saved for everyone';$('#publish').hidden=true}
+  else if(r.status===409){conflict=true;version=r.data.version;$('#saveState').textContent='Not saved: another admin saved a newer plan.';$('#conflict').showModal()}
+  else if(r.status>=500){retry=true;$('#saveState').textContent='Not saved yet: the server had a problem. Trying again…'}
+  else $('#saveState').textContent='Not saved: '+(r.data.error||('error '+r.status))+' Fix it, then edit again to save.'}
+ catch(e){retry=true;$('#saveState').textContent='Not saved yet: no connection. Trying again…'}
+ finally{saving=false;
+  if(retry){retryMs=Math.min(60000,(retryMs||2500)*2);saveT=setTimeout(push,retryMs)}
+  else if(dirty&&!conflict&&!saveT&&$('#saveState').textContent==='Saving…')saveT=setTimeout(push,400)}}
 function edit(fn){if(!canEdit())return;hist.push(JSON.stringify(S));if(hist.length>60)hist.shift();$('#undo').disabled=false;fn();changed();render()}
 $('#undo').onclick=()=>{if(!hist.length)return;S=JSON.parse(hist.pop());$('#undo').disabled=!hist.length;changed();render()};
-$('#publish').onclick=()=>{clearTimeout(saveT);saveT=null;push()};
-$('#cfReload').onclick=async()=>{$('#conflict').close();hist=[];$('#undo').disabled=true;await load(true)};
+$('#publish').onclick=()=>{clearTimeout(saveT);push()};
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+$('#cfKeep').onclick=()=>{$('#conflict').close();conflict=false;dirty=true;$('#saveState').textContent='Saving…';push(true)};
+$('#conflict').addEventListener('cancel',e=>e.preventDefault());   /* Esc must not hide the choice */
+$('#cfReload').onclick=async()=>{$('#conflict').close();conflict=false;dirty=false;clearTimeout(saveT);saveT=null;hist=[];$('#undo').disabled=true;await load(true)};
 
 async function load(force){
  try{const r=await api('GET','/api/plan');if(!r.ok)throw 0;
@@ -68,7 +79,7 @@ function showState(){
  $('#publish').hidden=published||!canEdit();
  if(!published&&canEdit())$('#saveState').textContent='Not published: members see nothing yet. This is the example plan; import your roster or press Publish.'}
 /* the page checks for a newer plan every 30 seconds, so members always see the latest */
-setInterval(async()=>{if(document.hidden||dirty||saving)return;try{const r=await api('GET','/api/plan/version');if(r.ok&&r.data.version!==version){const open=document.querySelector('dialog[open]');if(!open||!canEdit())await load(false)}}catch(e){}},30000);
+setInterval(async()=>{if(document.hidden||dirty||saving||conflict)return;try{const r=await api('GET','/api/plan/version');if(r.ok&&r.data.version!==version){const open=document.querySelector('dialog[open]');if(!open||!canEdit())await load(false)}}catch(e){}},30000);
 function applyVars(root){root.querySelectorAll('[data-tc]').forEach(el=>el.style.setProperty('--tc',el.dataset.tc));root.querySelectorAll('[data-bg]').forEach(el=>{el.style.background=el.dataset.bg})}
 
 /* ---------- derived ---------- */

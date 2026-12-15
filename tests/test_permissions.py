@@ -42,10 +42,12 @@ def test_member_cannot_reach_change_password(member):
 
 
 def test_signed_out_is_refused_everywhere(app, client):
+    from conftest import csrf_of
+    tok = csrf_of(client)            # a valid token, so the refusal below is the sign-in check, not CSRF
     for endpoint, method, url in admin_routes(app):
-        r = client.open(url, method=method)
-        assert r.status_code in (302, 400, 401), f"{method} {url} gave {r.status_code} when signed out"
-        assert r.status_code != 200
+        r = client.open(url, method=method, headers={"X-CSRF-Token": tok},
+                        data={"_csrf": tok} if method == "POST" else None, json={} if method == "PUT" else None)
+        assert r.status_code in (302, 401), f"{method} {url} gave {r.status_code} when signed out"
 
 
 def test_member_can_read(member):

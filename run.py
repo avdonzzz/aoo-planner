@@ -38,6 +38,9 @@ if __name__ == "__main__":
     else:
         from waitress import serve
         print(f"{app.config['APP_NAME']} {app.config['VERSION']} is running. Open http://{'localhost' if host in ('0.0.0.0', '127.0.0.1') else host}:{port}")
+        if app.config["BEHIND_PROXY"] and host not in ("127.0.0.1", "localhost", "::1"):
+            print("  WARNING: APP_BEHIND_PROXY=true but the app listens on a public address. Anyone reaching it"
+                  " directly can fake their address and dodge the sign-in lock. Set APP_HOST=127.0.0.1.")
         if app.config["SESSION_COOKIE_SECURE"]:
             print("  APP_HTTPS=true: sign-in works only through HTTPS.")
         serve(app, host=host, port=port, threads=8, ident="aoo",

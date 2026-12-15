@@ -55,19 +55,27 @@ def put_plan():
     if not isinstance(data, dict):
         return jsonify(error="The plan could not be read."), 400
     base = data.get("base_version")
-    row = current_plan()
-    live = row["version"] if row else 0
-    if not isinstance(base, int) or base != live:
-        return jsonify(error="Another admin saved a newer plan. Reload to see it before you edit.",
-                       version=live), 409
     try:
         plan = clean_plan(data.get("plan"))
     except PlanError as e:
         return jsonify(error=f"The plan was not saved: {e}."), 400
-    version = save_plan(plan, str(data.get("note") or "")[:80])
-    audit("plan_saved", f"version {version}, {len(plan['players'])} players, {len(plan['marks'])} drawings")
-    get_db().commit()
-    return jsonify(version=version, saved_at=now_iso())
+    con = get_db()
+    if con.in_transaction:
+        con.commit()
+    con.execute("BEGIN IMMEDIATE")          # the version check and the insert are one step: no two saves win
+    try:
+        row = current_plan()
+        live = row["version"] if row else 0
+        if not isinstance(base, int) or isinstance(base, bool) or base != live:
+            con.rollback()
+            return jsonify(error="Another admin saved a newer plan.", version=live), 409
+        version = save_plan(plan, str(data.get("note") or "")[:80])
+        audit("plan_saved", f"version {version}, {len(plan['players'])} players, {len(plan['marks'])} drawings")
+        con.commit()
+    except Exception:
+        con.rollback()
+        raise
+    return jsonify(version=version, saved_at=now_iso(), plan=plan)
 
 
 @bp.route("/api/import", methods=["POST"])

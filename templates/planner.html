@@ -133,8 +133,9 @@
 
 <dialog id="conflict" aria-labelledby="cfT">
  <h2 id="cfT" class="dlg-h">Someone else saved the plan</h2>
- <p>Another admin saved a newer plan while you were editing. Your last change was not saved.</p>
- <div class="row"><button id="cfReload" class="pri">Load their plan</button></div>
+ <p>Another admin saved a newer plan while you were editing, so your changes are not saved yet.</p>
+ <div class="row"><button id="cfReload">Load their plan (drop my changes)</button><button id="cfKeep" class="pri">Keep my plan (replace theirs)</button></div>
+ <p class="note">To combine both: keep yours, then ask the other admin to redo their change, or restore their version from History.</p>
 </dialog>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/planner.js') }}?v={{ app_version }}"></script>{% endblock %}
