@@ -2,6 +2,17 @@
 
 Newest first. Template: `handover-entry.md`.
 
+## 2026-12-15 - New design: screens, automatic moves, teleport order
+Objective: owner: "Now build the proposed new design" (proposal doc H8AkAbW7TuazrCSGtm5F88; owner rules: phase 3 all lanes to the Ark, outer lanes leave 1 defender; teleports 8 on the first obelisk then 2 every 5 min).
+Tier: standard (screens and front-end logic only; no sign-in, storage or plan-field change).
+Changed (both copies): four screens My plan / Map / Lanes / Edit (Edit admin only), bottom bar on phones. My plan: type your name once (remembered on the phone), card with lane, building, role, teleport wave and slot, phase 3 job, five marches with their target. Map: Moves Off/1/2/3/All draws each lane's route (P1 nearest obelisk or our outpost, outer lanes first, no duplicates; P2 lane building with TP ring; P3 Ark, outer-lane defender = garrison lead else lowest power); "Show my marches" draws a player's marches parsed from words. Teleport order card. Building labels "A3 Sky Altar (SA)". Lane warnings only for admins, as the Edit checklist. Drawing tools folded under "Draw on the map". Assets ?v=11.
+Files: docs/js/planner.js, static/js/planner.js, docs/index.html, templates/planner.html, both app.css, tests/e2e/pages_e2e.js.
+Data and config: none (all derived from the existing plan). Dependencies: none.
+Tests: run_tests 60 passed; check_repo ok; pages e2e all passed (13 new checks: screens, Edit checks, teleport waves, phase arrows, defender, My plan, remembered player). Flask copy rendered as admin at 1366 and 390 px, no script errors. Linux only.
+Not verified: Windows; real phones; march words other than the template's (SA/DA/SoW/SoL/Ark/Obelisk/Outpost/enemy/join rally X).
+Open: admin overrides (drag arrow ends, swap defender, reorder teleports) need new plan fields; wave 1 make-up and phase 1 targets are the proposal's guess.
+Rollback: revert the pull request.
+
 ## 2026-12-15 - Phone: lane tabs
 Objective: owner asked for a phone display mode; chose "Lane tabs, one lane at a time" (decision card).
 Changed (both copies): at 700 px and below a sticky tab bar above the board lists each lane/team with its joining count plus All; only the picked lane is shown (CSS class ph-hide). Wider screens unchanged. Assets ?v=10.

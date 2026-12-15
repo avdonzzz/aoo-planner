@@ -7,7 +7,7 @@
 <meta name="referrer" content="same-origin">
 <meta name="robots" content="noindex">
 <title>AOO battle planner</title>
-<link rel="stylesheet" href="css/app.css?v=10">
+<link rel="stylesheet" href="css/app.css?v=11">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body class="page-plan locked">
@@ -59,24 +59,21 @@
    </div>
    <div class="stats" id="stats"></div>
   </div>
-  <div class="find">
-   <label for="me" class="sr">Find my marches</label>
-   <input type="search" id="me" list="names" placeholder="Find my marches: type your name" autocomplete="off">
-   <datalist id="names"></datalist>
-   <button id="meGo" class="pri">Show my card</button>
-  </div>
   <div class="bar">
-   <label class="btn file admin-only">Import Excel<input type="file" id="file" accept=".xlsx"></label>
-   <button id="autofill" class="admin-only">Fill gaps</button>
    <button id="undo" class="admin-only" disabled>Undo</button>
    <button id="publish" class="admin-only pri" hidden>Publish this plan</button>
    <button id="copy">Copy plan text</button>
-   <button id="chpin" class="admin-only">Change PIN</button>
    <button id="signout">Lock</button>
    <span class="note" id="saveState" role="status" aria-live="polite"></span>
   </div>
  </div>
 </header>
+
+<nav class="views" id="views" aria-label="Screens">
+ <div class="wrap views-in">
+  <button data-v="me" aria-pressed="false">My plan</button><button data-v="map" aria-pressed="false">Map</button><button data-v="lanes" aria-pressed="false">Lanes</button><button data-v="edit" class="admin-only" aria-pressed="false">Edit</button>
+ </div>
+</nav>
 
 <section class="band empty-plan" id="emptyPlan" hidden>
  <div class="wrap">
@@ -86,7 +83,19 @@
 </section>
 
 <div id="planBody">
-<section class="band mapband dark" aria-label="Battlefield map">
+<section class="band myplan" data-view="me" aria-labelledby="myH">
+ <div class="wrap">
+  <h2 id="myH">My plan</h2>
+  <div class="find">
+   <label for="me" class="sr">Find my marches</label>
+   <input type="search" id="me" list="names" placeholder="Type your name or call name" autocomplete="off">
+   <datalist id="names"></datalist>
+   <button id="meGo" class="pri">This is me</button>
+  </div>
+  <div id="mycard"></div>
+ </div>
+</section>
+<section class="band mapband dark" data-view="map" aria-label="Battlefield map">
  <div class="wrap">
   <div class="mapbar">
    <h2>Battlefield</h2>
@@ -97,7 +106,8 @@
    </div>
   </div>
   <div class="tools phases" id="phases" role="group" aria-label="Show moves by phase"><span class="note">Moves</span><button data-ph="0" aria-pressed="true">Off</button><button data-ph="1">1 Obelisks and outposts</button><button data-ph="2">2 Our buildings</button><button data-ph="3">3 Ark</button><button data-ph="4">All</button></div>
-  <div class="tools admin-only" id="drawtools" role="group" aria-label="Drawing tools">
+  <details class="admin-only maptools"><summary>Draw on the map</summary>
+  <div class="tools" id="drawtools" role="group" aria-label="Drawing tools">
    <button data-tool="move" aria-pressed="true">Move</button>
    <button data-tool="rally">Rally flag</button>
    <button data-tool="garrison">Garrison</button>
@@ -113,6 +123,7 @@
    <input id="mlabel" placeholder="Label (optional)">
    <button id="clearmap">Clear drawings</button>
   </div>
+  </details>
   <div class="mapwrap">
    <svg id="aoomap" viewBox="0 0 2000 1530" role="img" aria-label="Ark of Osiris map with buildings, team positions and the battle plan"></svg>
    <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zre" class="small" aria-label="Reset view">Fit</button></div>
@@ -123,8 +134,16 @@
  </div>
 </section>
 
+<section class="band alt" data-view="map" aria-labelledby="tpH">
+ <div class="wrap">
+  <h2 id="tpH">Teleport order</h2>
+  <p class="note">8 players teleport when the first obelisk is captured, then 2 more every 5 minutes. Absent players are skipped.</p>
+  <ol class="tplist" id="tplist"></ol>
+ </div>
+</section>
+
 <main>
-<section class="band">
+<section class="band" data-view="lanes">
  <div class="wrap">
   <h2>Teams</h2>
   <p class="note" id="boardhint">Tap a player to see their five marches.</p>
@@ -135,7 +154,7 @@
  </div>
 </section>
 
-<section class="band alt">
+<section class="band alt" data-view="lanes">
  <div class="wrap">
   <h2>Obelisk and outpost orders</h2>
   <div class="obj" id="obj"></div>
@@ -143,7 +162,15 @@
  </div>
 </section>
 
-<section class="band admin-only">
+<section class="band admin-only" data-view="edit" aria-labelledby="editH">
+ <div class="wrap">
+  <h2 id="editH">Edit the plan</h2>
+  <div class="row" id="editbar"><label class="btn file">Import Excel<input type="file" id="file" accept=".xlsx"></label><button id="autofill" class="admin-only">Fill gaps</button><button id="chpin" class="admin-only">Change PIN</button></div>
+  <h3>Checks before you publish</h3>
+  <ul class="checks" id="checks"></ul>
+ </div>
+</section>
+<section class="band admin-only" data-view="edit">
  <div class="wrap">
   <h2>Roster</h2>
   <div class="row">
@@ -203,8 +230,8 @@
  <div class="row"><button id="pinSave" class="pri">Change and publish</button><button id="pinCancel">Cancel</button></div>
 </dialog>
 </div>
-<script src="js/xlsx-lite.js?v=10"></script>
-<script src="js/store.js?v=10"></script>
-<script src="js/unlock.js?v=10"></script>
+<script src="js/xlsx-lite.js?v=11"></script>
+<script src="js/store.js?v=11"></script>
+<script src="js/unlock.js?v=11"></script>
 </body>
 </html>
