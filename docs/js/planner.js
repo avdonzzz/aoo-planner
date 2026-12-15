@@ -5,7 +5,8 @@ const fmt=p=>!p?'':p>=1e6?(p/1e6).toFixed(p>=1e8?0:1)+'M':p>=1e3?Math.round(p/1e
 const num=v=>{if(typeof v==='number')return v;let s=String(v??'').trim().toLowerCase().replace(/[, _]/g,'');let m=1;if(/b$/.test(s))m=1e9;else if(/m$/.test(s))m=1e6;else if(/k$/.test(s))m=1e3;const n=parseFloat(s);return isNaN(n)?0:Math.round(n*m)};
 let uid=1;const nid=()=>'p'+Date.now().toString(36)+(uid++);
 const LANES=['Left outer','Left inner','Right inner','Right outer'];const OLD4=['Life','Desert','War','Sky'];
-/* each lane is the area of one of our four buildings; which building depends on our spawn (owner, 15 Dec 2026) */
+/* each lane is the area of one of our four buildings; which building depends on our spawn (owner, 15 Dec 2026).
+   Iset's four run along the diagonal from the west Sky Altar to the north Shrine of Life; Seth's are the mirror image. */
 const LANEB={iset:{'Left outer':'sky','Left inner':'war','Right inner':'desert','Right outer':'life'},seth:{'Left outer':'life','Left inner':'desert','Right inner':'war','Right outer':'sky'}};
 const TOLANE={Life:'life',Desert:'desert',War:'war',Sky:'sky'};
 /* the old teams were named after the building they held, so they become the lane of that building */
@@ -215,8 +216,8 @@ $('#autofill').onclick=()=>{let moved=0;edit(()=>{const C=combat();const pool=S.
 const COL={obel:'#d9a93b',post:'#a77a4a',war:'#d2412a',life:'#2e9f6c',desert:'#e08a2c',sky:'#3d8fe0',ark:'#e6b84a',iset:'#3a63d8',seth:'#d2412a',plat:'#cdbb93'};
 const BLD=[[1060,215,'obel',''],[218,640,'obel',''],[1705,690,'obel',''],[826,1205,'obel',''],
  [687,255,'post','i'],[355,430,'post','i'],[668,470,'post','i'],[1237,898,'post','s'],[1572,896,'post','s'],[1242,1127,'post','s'],
- [548,742,'war','i'],[1355,643,'war','s'],[488,1162,'life','i'],[1354,255,'life','s'],
- [822,932,'desert','i'],[1080,463,'desert','s'],[245,922,'sky','i'],[1630,432,'sky','s'],[945,700,'ark','']];
+ [548,742,'war','i'],[1355,643,'war','s'],[488,1162,'life','s'],[1354,255,'life','i'],
+ [822,932,'desert','s'],[1080,463,'desert','i'],[245,922,'sky','i'],[1630,432,'sky','s'],[945,700,'ark','']];
 const RINGS=[[262,172,232,138,'iset','i'],[1712,1262,262,208,'seth','s']];
 const RIDGES=[[[682,680],[972,866]],[[952,574],[1232,738]]];
 const SHORT={obel:'Obelisk',post:'Outpost',war:'War',life:'Life',desert:'Desert',sky:'Sky',ark:'Ark'};

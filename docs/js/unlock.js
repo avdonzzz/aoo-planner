@@ -28,7 +28,7 @@
     document.body.classList.toggle('can-edit', aoo.role === 'admin');
     $('#lock').hidden = true; $('#app').hidden = false;
     $('#who').textContent = aoo.role === 'admin' ? 'Admin' : 'Member, view only';
-    const s = document.createElement('script'); s.src = 'js/planner.js?v=6'; document.body.appendChild(s);
+    const s = document.createElement('script'); s.src = 'js/planner.js?v=7'; document.body.appendChild(s);
   }
 
   async function openMember(pin, remember, quiet) {
