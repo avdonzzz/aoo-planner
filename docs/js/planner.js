@@ -133,7 +133,7 @@ function teamWarn(t){const ps=S.players.filter(p=>p.team===t);const pr=ps.filter
 
 /* ---------- board ---------- */
 function card(p){const ms=p.marches.some(Boolean)?p.marches.map((m,i)=>`<span class="${m?'':'e'}" title="March ${i+1}: ${esc(m||'not set')}"><b>${i+1}</b> ${esc(m||'not set')}</span>`).join(''):'<span class="none">Marches not set yet</span>';
- return `<button class="card${p.present?'':' abs'}${sel===p.id?' sel':''}${meId===p.id?' me':''}" data-id="${esc(p.id)}"><div class="r1"><span class="n">${esc(p.name)}</span>${p.present?'':'<span class="tag">absent</span>'}<span class="p">${esc(fmt(p.power))}</span></div><div class="ro">${esc(roleOf(p)||'No role yet')}${p.note?' · '+esc(p.note):''}</div><div class="ms">${ms}</div></button>`}
+ return `<button class="card${p.present?'':' abs'}${sel===p.id?' sel':''}${meId===p.id?' me':''}" data-id="${esc(p.id)}"${canEdit()?' draggable="true"':''}><div class="r1"><span class="n">${esc(p.name)}</span>${p.present?'':'<span class="tag">absent</span>'}<span class="p">${esc(fmt(p.power))}</span></div><div class="ro">${esc(roleOf(p)||'No role yet')}${p.note?' · '+esc(p.note):''}</div><div class="ms">${ms}</div></button>`}
 function renderBoard(){
  const old=canEdit()&&S.players.some(p=>OLD4.includes(p.team));$('#lanefix').hidden=!old;
  const extra=[...new Set(S.players.map(p=>p.team).filter(t=>t&&!S.teams.includes(t)))];
@@ -141,7 +141,7 @@ function renderBoard(){
  $('#board').innerHTML=teams.map(t=>{const ps=S.players.filter(p=>(p.team||'')===t);if(t===''&&!ps.length&&!sel)return '';
   const pr=ps.filter(p=>p.present).length;const w=teamWarn(t);
   return `<div class="team${sel?' tgt':''}" data-team="${esc(t)}" data-tc="${tcol(t)}"><h3>${t?(LANES.includes(t)?esc(t)+' lane':(combat().includes(t)?'Team ':'')+esc(t)):'No team yet'}<small>${pr}${ps.length!==pr?' of '+ps.length:''} players</small></h3>${w.map(x=>`<div class="warn">${esc(x)}</div>`).join('')}${ps.map(card).join('')||'<div class="empty">Nobody here yet</div>'}</div>`}).join('');
- applyVars($('#board'));$('#boardhint').textContent=sel?'Now tap the team to move '+(S.players.find(p=>p.id===sel)?.call||'them')+' into, or tap them again to cancel.':canEdit()?'Tap a player to edit their role and marches. Press and hold a player to move them to another team.':'Tap a player to see their five marches.';
+ applyVars($('#board'));renderMove();$('#boardhint').textContent=sel?'Pick a lane in the bar at the bottom, or tap a lane box, to move '+(S.players.find(p=>p.id===sel)?.call||'them')+'.':canEdit()?'Tap a player to edit their role and marches. Press and hold a player, or drag them on a computer, to move them to another lane.':'Tap a player to see their five marches.';
 }
 function renderStats(){const pr=S.players.filter(p=>p.present);const tp=pr.reduce((a,p)=>a+(p.power||0),0);
  $('#stats').innerHTML=[[pr.length,pr.length>30?'joining (over 30)':'joining'],[S.players.length-pr.length,'absent'],[combat().length,'teams']].concat(tp?[[fmt(tp),'power joining']]:[]).map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
@@ -156,6 +156,20 @@ $('#dl-b').innerHTML=BUILD.map(x=>`<option value="${x}">`).join('');$('#dl-t').i
 
 function render(){renderStats();renderBoard();renderOrders();renderRoster();drawMap()}
 
+/* move bar: after a press and hold, one button per lane */
+function renderMove(){const mb=$('#movebar');const p=sel&&S.players.find(x=>x.id===sel);mb.hidden=!p;if(!p)return;
+ const ts=[...S.teams,''].filter(t=>t!==(p.team||''));
+ mb.innerHTML=`<p>Move <b>${esc(p.call||p.name)}</b> to:</p><div>${ts.map(t=>`<button data-mv="${esc(t)}" data-tc="${tcol(t)}">${t?esc(t)+(LANES.includes(t)?' lane':''):'No team'}</button>`).join('')}<button data-mv-cancel="1">Cancel</button></div>`;applyVars(mb);
+ const first=mb.querySelector('button');if(first)first.focus({preventScroll:true})}
+$('#movebar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!sel)return;
+ if(b.dataset.mvCancel){sel=null;render();return}const id=sel,t=b.dataset.mv;sel=null;edit(()=>{S.players.find(x=>x.id===id).team=t});
+ $('#saveState').textContent='Moved to '+(t?t+(LANES.includes(t)?' lane':''):'no team')+'. Press Publish when the plan is ready.'});
+/* drag and drop with a mouse */
+let dragId=null;
+$('#board').addEventListener('dragstart',e=>{const c=e.target.closest('.card');if(!c||!canEdit())return;clearTimeout(pressT);dragId=c.dataset.id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId)}catch(x){}});
+$('#board').addEventListener('dragover',e=>{if(!dragId)return;const t=e.target.closest('.team');if(t){e.preventDefault();$('#board').querySelectorAll('.team.drop').forEach(x=>{if(x!==t)x.classList.remove('drop')});t.classList.add('drop')}});
+$('#board').addEventListener('drop',e=>{const t=e.target.closest('.team');if(!dragId||!t)return;e.preventDefault();const id=dragId;dragId=null;const p=S.players.find(x=>x.id===id);if(p&&p.team!==t.dataset.team)edit(()=>{p.team=t.dataset.team});else render()});
+$('#board').addEventListener('dragend',()=>{dragId=null;$('#board').querySelectorAll('.team.drop').forEach(x=>x.classList.remove('drop'))});
 /* board: tap opens a player; press and hold picks them up to move to another team */
 let held=false,pressT=null;
 $('#board').addEventListener('pointerdown',e=>{const c=e.target.closest('.card');held=false;if(!c||!canEdit())return;pressT=setTimeout(()=>{sel=c.dataset.id;held=true;render()},550)});
@@ -172,7 +186,7 @@ let pdId=null;
 function openPlayer(id){const p=S.players.find(x=>x.id===id);if(!p)return;pdId=id;
  $('#pdT').textContent=p.name;$('#pdSub').textContent=(p.team?'Team '+p.team:'No team')+(roleOf(p)?' · '+roleOf(p):'')+(p.present?'':' · absent');
  if(canEdit()){
-  $('#pdBody').innerHTML=`<div class="fgrid"><label>Name<input id="f-name" value="${esc(p.name)}"></label><label>Call name<input id="f-call" value="${esc(p.call)}"></label><label>Team<select id="f-team">${opts(S.teams,p.team)}</select></label><label>Power<input id="f-power" inputmode="decimal" value="${esc(fmt(p.power))}"></label><label>Building<input id="f-building" list="dl-b" value="${esc(p.building)}"></label><label>Troop<input id="f-troop" list="dl-t" value="${esc(p.troop)}"></label><label>Job<input id="f-job" list="dl-j" value="${esc(p.job)}"></label><label>Joining<select id="f-present"><option value="1"${p.present?' selected':''}>Yes</option><option value="0"${p.present?'':' selected'}>No, absent</option></select></label><label class="full">Note<input id="f-note" value="${esc(p.note)}"></label>${p.marches.map((m,i)=>`<label class="full">March ${i+1}<input id="f-m${i}" value="${esc(m)}" placeholder="e.g. Cavalry rally on Sky Altar"></label>`).join('')}</div>`;
+  $('#pdBody').innerHTML=`<div class="fgrid"><label>Name<input id="f-name" value="${esc(p.name)}"></label><label>Call name<input id="f-call" value="${esc(p.call)}"></label><label>Lane or team<select id="f-team">${opts(S.teams,p.team)}</select></label><label>Power<input id="f-power" inputmode="decimal" value="${esc(fmt(p.power))}"></label><label>Building<input id="f-building" list="dl-b" value="${esc(p.building)}"></label><label>Troop<input id="f-troop" list="dl-t" value="${esc(p.troop)}"></label><label>Job<input id="f-job" list="dl-j" value="${esc(p.job)}"></label><label>Joining<select id="f-present"><option value="1"${p.present?' selected':''}>Yes</option><option value="0"${p.present?'':' selected'}>No, absent</option></select></label><label class="full">Note<input id="f-note" value="${esc(p.note)}"></label>${p.marches.map((m,i)=>`<label class="full">March ${i+1}<input id="f-m${i}" value="${esc(m)}" placeholder="e.g. Cavalry rally on Sky Altar"></label>`).join('')}</div>`;
  }else{
   $('#pdBody').innerHTML=`<div class="marchview">${p.marches.map((m,i)=>`<div><b>${i+1}</b><span>${esc(m||'Not set yet')}</span></div>`).join('')}</div>${p.note?`<p>${esc(p.note)}</p>`:''}`;
  }

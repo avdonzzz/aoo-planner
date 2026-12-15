@@ -36,6 +36,15 @@ const fs=require('fs');
  await a.click('#doImp');await a.waitForTimeout(300);
  check(!(await a.isVisible('#lanefix'))&&(await a.$$eval('#board .team[data-team="Right outer"] .card',e=>e.length))===5&&(await a.$$('#board .team[data-team="Life"]')).length===0,'Excel team Life is read as the Right outer lane (Shrine of Life, Iset)');
  check((await a.$$eval('#aoomap #dyn .lanezone',e=>e.length))===4,'map draws the four lanes');
+ // admin moves a player to another lane: press and hold, then the move bar
+ {const inLane=async(t,name)=>a.$$eval(`#board .team[data-team="${t}"] .card`,(e,n)=>e.some(x=>x.textContent.includes(n)),name);
+  const card=await a.$('#board .card:has-text("Keeche")');await card.scrollIntoViewIfNeeded();const bx=await card.boundingBox();
+  await a.mouse.move(bx.x+20,bx.y+15);await a.mouse.down();await a.waitForTimeout(800);await a.mouse.up();await a.waitForTimeout(200);
+  check(await a.isVisible('#movebar'),'press and hold shows the move bar');
+  await a.click('#movebar button[data-mv="Left inner"]');await a.waitForTimeout(200);
+  check(await inLane('Left inner','Keeche')&&!(await a.isVisible('#movebar')),'move bar moves Keeche to the Left inner lane');
+  await a.dragAndDrop('#board .card:has-text("Keeche")','#board .team[data-team="Right outer"] h3');await a.waitForTimeout(200);
+  check(await inLane('Right outer','Keeche'),'drag and drop moves Keeche back to Right outer');}
  await a.$eval('.mapwrap',e=>e.scrollIntoView({block:'center'}));
  await a.click('[data-tool=rally]');const box=await (await a.$('#aoomap')).boundingBox();await a.mouse.click(box.x+box.width*0.45,box.y+box.height*0.4);
  await a.click('#publish');await a.waitForTimeout(3000);check(remote.sha==='sha1'&&(await a.textContent('#saveState')).startsWith('Published'),'first publish');
