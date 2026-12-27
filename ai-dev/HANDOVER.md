@@ -2,6 +2,15 @@
 
 Newest first. Template: `handover-entry.md`.
 
+## 2026-12-27 - Teleports from the roster, spawn switch keeps buildings
+Objective: owner sent a new lineup ("update the player list and the phases move", "update the planner"); spawn is set by the admin by hand.
+Tier: standard (front-end logic only; no plan-field, sign-in or storage change).
+Changed (both copies): Teleport order follows the roster when it says so: a * in the name = first teleport (wave 1), "TP 48:50" in the note or job = a wave at that battle-clock time (latest first), others "when a teleport slot opens"; without stars or times the 8 + 2 every 5 minutes rule stays. March words: the place named first wins, "mid" means the Ark. Switching spawn keeps each lane's players at their building (Left and Right swap). Assets ?v=12.
+Data and config: none. The lineup itself is an Excel file in the project folder (not in git: real names), imported and published by the admin.
+Tests: run_tests 60 passed; check_repo ok; pages e2e all passed (3 new checks). Linux only.
+Not verified: real phones; the battle-clock meaning of the TP times (taken as countdown, latest first).
+Rollback: revert the pull request.
+
 ## 2026-12-15 - New design: screens, automatic moves, teleport order
 Objective: owner: "Now build the proposed new design" (proposal doc H8AkAbW7TuazrCSGtm5F88; owner rules: phase 3 all lanes to the Ark, outer lanes leave 1 defender; teleports 8 on the first obelisk then 2 every 5 min).
 Tier: standard (screens and front-end logic only; no sign-in, storage or plan-field change).

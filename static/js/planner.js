@@ -288,13 +288,24 @@ function setView(v){if(v==='edit'&&!canEdit())v='lanes';document.body.dataset.v=
 $('#views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setView(b.dataset.v)});
 /* where a lane's people go: its building for our spawn */
 function laneHome(t){const our=S.spawn==='seth'?'s':'i';const k=LANES.includes(t)?LANEB[S.spawn==='seth'?'seth':'iset'][t]:null;return k?{k,label:bLabel(k)}:null}
-/* teleport order: wave 1 = 8 slots when the first obelisk falls (rally leaders, then garrison leads, lane by lane), then 2 every 5 minutes (owner, 15 Dec 2026) */
-function tpOrder(){const pr=S.players.filter(p=>p.present&&p.team!=='Substitute');const lanes=LANES.filter(t=>S.teams.includes(t));const used=new Set(),out=[];
+/* teleport order. When the roster says it (a * in the name = first teleport, "TP 48:50" in the note or job = teleport at that battle-clock time; owner's lineup, 27 Dec 2026):
+   wave 1 = every starred player, then one wave per TP time, latest clock first, then the rest when a slot opens.
+   Otherwise: wave 1 = 8 slots when the first obelisk falls (rally leaders, then garrison leads, lane by lane), then 2 every 5 minutes (owner, 15 Dec 2026). */
+const tpTime=p=>{const m=/\btp\s*(\d{1,2}):(\d{2})\b/i.exec((p.note||'')+' '+(p.job||''));return m?{t:m[1].padStart(2,'0')+':'+m[2],s:+m[1]*60+ +m[2]}:null};
+const tpFirst=p=>/\*/.test(p.name||'');
+function tpRank(pr){const lanes=LANES.filter(t=>S.teams.includes(t));const used=new Set(),out=[];
  const take=p=>{if(p&&!used.has(p.id)){used.add(p.id);out.push(p)}};
  lanes.forEach(t=>take(pr.find(p=>p.team===t&&isLead(p))));lanes.forEach(t=>take(pr.find(p=>p.team===t&&isGar(p))));
  let more=true;while(more){more=false;lanes.forEach(t=>{const p=pr.find(q=>q.team===t&&!used.has(q.id)&&(isGar(q)||/\bgc\b/i.test(q.job)));if(p){take(p);more=true}})}
- pr.filter(p=>!used.has(p.id)).sort((a,b)=>(b.power||0)-(a.power||0)).forEach(take);
- return out.map((p,i)=>{const w=i<8?1:2+Math.floor((i-8)/2);return {p,slot:i+1,wave:w,when:w===1?'when the first obelisk is captured':`${(w-1)*5} minutes after that`}})}
+ pr.filter(p=>!used.has(p.id)).sort((a,b)=>(b.power||0)-(a.power||0)).forEach(take);return out}
+function tpOrder(){const pr=S.players.filter(p=>p.present&&p.team!=='Substitute');
+ if(pr.some(p=>tpFirst(p)||tpTime(p))){const first=tpRank(pr.filter(tpFirst));const timed=pr.filter(p=>!tpFirst(p)&&tpTime(p));const rest=tpRank(pr.filter(p=>!tpFirst(p)&&!tpTime(p)));
+  const times=[...new Set(timed.map(p=>tpTime(p).s))].sort((a,b)=>b-a);const out=[];
+  first.forEach(p=>out.push({p,wave:1,when:'first teleport, when the first obelisk is captured'}));
+  times.forEach((t,i)=>tpRank(timed.filter(p=>tpTime(p).s===t)).forEach(p=>out.push({p,wave:(first.length?2:1)+i,when:'at '+tpTime(p).t+' on the battle clock'})));
+  const w=(first.length?1:0)+times.length+1;rest.forEach(p=>out.push({p,wave:w,when:'when a teleport slot opens'}));
+  return out.map((x,i)=>({...x,slot:i+1}))}
+ return tpRank(pr).map((p,i)=>{const w=i<8?1:2+Math.floor((i-8)/2);return {p,slot:i+1,wave:w,when:w===1?'when the first obelisk is captured':`${(w-1)*5} minutes after that`}})}
 const tpWhere=p=>{const h=laneHome(p.team);return h?h.label:p.team==='Outpost'?'your outpost (see orders)':'ask your admin'};
 function renderTp(){const L=tpOrder();let last=0;
  $('#tplist').innerHTML=L.length?L.map(x=>{const head=x.wave!==last?`<li class="wave"><b>Wave ${x.wave}</b> <span>${x.when}</span></li>`:'';last=x.wave;
@@ -339,11 +350,12 @@ function phaseSvg(our){let o='';LANES.filter(t=>S.teams.includes(t)).forEach(t=>
  if((phase===3||phase===4)&&/outer/i.test(t)){const d=defender(t);const [x,y]=st[2];const lab=d?esc(d.call||d.name)+' defends':'1 defends';const w=lab.length*15+60;
   o+=`<g pointer-events="none" transform="translate(${x+70} ${y-60})">${MARKS.garrison(c)}<rect x="34" y="-34" width="${w}" height="44" rx="12" fill="#fffdf7" stroke="${c}" stroke-width="5"/><text x="${34+w/2}" y="-4" text-anchor="middle" font-size="26" font-weight="700" fill="#14110b">${lab}</text></g>`}});return o}
 /* a player's five marches: words in each march (SA, DA, SoW, SoL, Ark, Obelisk, Outpost, enemy, join rally <name>) point at a place */
-const KW=[[/\bark\b/i,'ark'],[/\bsa\b|sky/i,'sky'],[/\bda\b|desert/i,'desert'],[/\bsow\b|shrine of war|\bwar\b/i,'war'],[/\bsol\b|shrine of life|\blife\b/i,'life'],[/obel/i,'obel'],[/outpost/i,'post']];
+const KW=[[/\bark\b|\bmid\b/i,'ark'],[/\bsa\b|sky/i,'sky'],[/\bda\b|desert/i,'desert'],[/\bsow\b|shrine of war|\bwar\b/i,'war'],[/\bsol\b|shrine of life|\blife\b/i,'life'],[/obel/i,'obel'],[/outpost/i,'post']];
 function marchTarget(txt,p,our,depth){if(!txt)return null;const sp=our==='s'?'seth':'iset';
  const j=txt.match(/join\s+(?:rally\s+)?([^\s(]+)/i);if(j&&depth<2){const q=S.players.find(x=>x!==p&&(x.call||'').toLowerCase()===j[1].toLowerCase()||x!==p&&x.name.toLowerCase().includes(j[1].toLowerCase()));if(q){const t=marchTarget(q.marches.find(Boolean)||q.building,q,our,depth+1)||marchTarget(q.building,q,our,depth+1);if(t)return t}}
  const enemy=/enemy/i.test(txt);const side=enemy?(our==='i'?'s':'i'):our;const lb=LANES.includes(p.team)?ourB(LANEB[sp][p.team],our):null;const ref=lb||RINGS.find(q=>q[5]===our);
- for(const [re,k] of KW){if(!re.test(txt))continue;if(k==='ark')return BLD.find(q=>q[2]==='ark');
+ const hits=KW.map(([re,k])=>{const m=re.exec(txt);return m?[m.index,k]:null}).filter(Boolean).sort((a,b)=>a[0]-b[0]);/* the place named first wins */
+ for(const [,k] of hits){if(k==='ark')return BLD.find(q=>q[2]==='ark');
   if(k==='obel')return near(ref[0],ref[1],q=>q[2]==='obel'&&(!enemy||Math.hypot(q[0]-ref[0],q[1]-ref[1])>400));
   if(k==='post')return near(ref[0],ref[1],q=>q[2]==='post'&&q[3]===side);
   return BLD.find(q=>q[2]===k&&q[3]===side)}
@@ -370,7 +382,10 @@ $('#drawtools').addEventListener('click',e=>{const b=e.target.closest('[data-too
 $('#clearmap').onclick=()=>{if(S.marks.length)edit(()=>S.marks=[])};
 $('#lbl').onclick=()=>{showL=!showL;$('#lbl').setAttribute('aria-pressed',showL);drawMap()};
 $('#plan').onclick=()=>{showP=!showP;$('#plan').setAttribute('aria-pressed',showP);drawMap()};
-$('#sp-iset').onclick=()=>edit(()=>S.spawn='iset');$('#sp-seth').onclick=()=>edit(()=>S.spawn='seth');
+/* switching spawn keeps each lane's players at the same building (a lane is the area of one of our buildings; owner, 15 Dec): Left and Right swap */
+function setSpawn(sp){if(S.spawn===sp)return;edit(()=>{const from=LANEB[S.spawn==='seth'?'seth':'iset'],to=LANEB[sp];
+ const move=t=>{if(!LANES.includes(t))return t;const k=from[t];return LANES.find(l=>to[l]===k)||t};S.players.forEach(p=>{p.team=move(p.team)});S.spawn=sp})}
+$('#sp-iset').onclick=()=>setSpawn('iset');$('#sp-seth').onclick=()=>setSpawn('seth');
 const svgEl=$('#aoomap');
 function zoom(f,cx,cy){cx??=view.x+view.w/2;cy??=view.y+view.h/2;const w=Math.max(400,Math.min(2600,view.w*f)),h=w*view.h/view.w;view={x:cx-(cx-view.x)*(w/view.w),y:cy-(cy-view.y)*(h/view.h),w,h};drawMap()}
 $('#zin').onclick=()=>zoom(1/1.35);$('#zout').onclick=()=>zoom(1.35);$('#zre').onclick=()=>{view=innerWidth<700?{x:0,y:-235,w:2000,h:2000}:{...FULL};drawMap()};

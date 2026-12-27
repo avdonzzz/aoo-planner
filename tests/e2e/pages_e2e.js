@@ -38,6 +38,9 @@ const V=(p,v)=>p.$eval(`#views [data-v="${v}"]`,e=>e.click());
  await a.click('#doImp');await a.waitForTimeout(300);
  check(!(await a.isVisible('#lanefix'))&&(await a.$$eval('#board .team[data-team="Right outer"] .card',e=>e.length))===5&&(await a.$$('#board .team[data-team="Life"]')).length===0,'Excel team Life is read as the Right outer lane (Shrine of Life, Iset)');
  check((await a.$$eval('#aoomap #dyn .lanezone',e=>e.length))===4,'map draws the four lanes');
+ {const inL=(t,n)=>a.$$eval(`#board .team[data-team="${t}"] .card`,(e,n)=>e.some(x=>x.textContent.includes(n)),n);await a.$eval('#sp-seth',e=>e.click());await a.waitForTimeout(200);
+  const seth=await inL('Left outer','pop');await a.$eval('#sp-iset',e=>e.click());await a.waitForTimeout(200);
+  check(seth&&await inL('Right outer','pop'),'switching spawn keeps the Shrine of Life team at the Shrine of Life (Right outer to Left outer and back)');}
  // admin moves a player to another lane: press and hold, then the move bar
  {const inLane=async(t,name)=>a.$$eval(`#board .team[data-team="${t}"] .card`,(e,n)=>e.some(x=>x.textContent.includes(n)),name);
   const card=await a.$('#board .card:has-text("Keeche")');await card.scrollIntoViewIfNeeded();const bx=await card.boundingBox();
@@ -59,6 +62,11 @@ const V=(p,v)=>p.$eval(`#views [data-v="${v}"]`,e=>e.click());
  await V(a,'map');check(await a.isVisible('.mapwrap')&&!(await a.isVisible('#board')),'Map screen shows the map, not the lanes');
  check((await a.$$eval('#tplist li:not(.wave)',e=>e.length))>8&&(await a.$$eval('#tplist li.wave',e=>e.map(x=>x.textContent)))[0].includes('first obelisk'),'teleport order: wave 1 when the first obelisk is captured');
  check((await a.$$eval('#tplist li.wave',e=>e.length))>=2&&(await a.$$eval('#tplist li:not(.wave)',e=>e.slice(8,10).length)),'teleport order has a second wave');
+ {await V(a,'lanes');await a.click('#board .card:has-text("AvDon")');await a.waitForSelector('#pd[open]');await a.fill('#f-note','TP 48:50');await a.fill('#f-m0','DA push with Team War, then mid');await a.click('#pdSave');await a.waitForTimeout(200);await V(a,'map');
+  const W=await a.$$eval('#tplist li',e=>{const o={};let w='';e.forEach(x=>{if(x.classList.contains('wave'))w=x.textContent;else (o[w]=o[w]||[]).push(x.querySelector('.n').textContent)});return o});const k=Object.keys(W);
+  check(k[0].includes('first teleport')&&W[k[0]].includes('Keeche')&&k[1].includes('48:50')&&W[k[1]].join()==='AvDon'&&/slot opens/.test(k[2])&&W[k[2]].includes('BigGiz'),'roster * and TP time set the teleport waves '+JSON.stringify(k));
+  await V(a,'me');await a.fill('#me','AvDon');await a.click('#meGo');await a.waitForSelector('#mycard .mine');check((await a.textContent('#mycard .marches li'))?.includes('to A2 Desert Altar'),'march words: the place named first wins (DA before War)');
+  await a.fill('#me','');await a.click('#meGo');await V(a,'map');}
  await a.click('#phases [data-ph="1"]');check((await a.$$eval('#aoomap #dyn path[marker-end]',e=>e.length))===4,'phase 1 draws one move per lane');
  await a.click('#phases [data-ph="3"]');check((await a.$$eval('#aoomap #dyn path[marker-end]',e=>e.length))===12&&/defends/.test(await a.$eval('#aoomap',e=>e.textContent)),'phase 3 draws moves to the Ark and an outer-lane defender');
  await a.click('#phases [data-ph="0"]');check((await a.$$eval('#aoomap #dyn path[marker-end]',e=>e.length))===0,'Off hides the moves');
